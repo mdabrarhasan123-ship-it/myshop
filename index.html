@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MYSHOP - Management Platform</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10b981">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MYSHOP">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg-main: #0f172a;
+  --bg-sidebar: #1e293b;
+  --bg-card: #1e293b;
+  --border: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --primary-light: rgba(16, 185, 129, 0.1);
+  --danger: #ef4444;
+  --danger2: rgba(239, 68, 68, 0.1);
+  --warning: #f59e0b;
+  --r: 10px;
+  --rl: 14px;
+  --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Hind Siliguri', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  height: 100vh;
+}
+
+/* Loading Splash screen */
+#loading {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-main);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.4s ease;
+}
+.load-logo { font-size: 4rem; margin-bottom: 1rem; animation: pulse 1.5s infinite; }
+.load-txt { font-size: 1.1rem; color: var(--text-primary); font-weight: 500; margin-bottom: 1.5rem; }
+.load-bar { width: 200px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.load-bar-fill { width: 40%; height: 100%; background: var(--primary); border-radius: 2px; animation: loadMove 1.5s infinite linear; }
+
+@keyframes loadMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.6; transform: scale(0.95); } }
+
+/* Toast Management */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #10b981;
+  color: white;
+  padding: 12px 24px;
+  border-radius: var(--r);
+  font-weight: 500;
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  transform: translateY(100px);
+  opacity: 0;
+  transition: var(--transition);
+  z-index: 10000;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* Structural System Shell Layout */
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 280px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  position: fixed;
+  height: 100vh;
+  z-index: 999;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.main { flex: 1; margin-left: 280px; padding: 2rem; min-width: 0; }
+
+.hamburger {
+  display: none;
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  border-radius: var(--r);
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 998;
+}
+
+/* Sidebar Branding & Language Navigation Elements */
+.sb-top { margin-bottom: 2rem; }
+.brand { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; }
+.brand-icon { font-size: 2rem; }
+.brand-name { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+.brand-date { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+.lang-toggle { display: flex; background: var(--bg-main); padding: 4px; border-radius: var(--r); border: 1px solid var(--border); }
+.lang-btn { flex: 1; background: transparent; border: none; color: var(--text-secondary); padding: 6px; font-size: 0.85rem; font-weight: 500; cursor: pointer; border-radius: 6px; transition: var(--transition); }
+.lang-btn.active { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+.nav-sec { margin-bottom: 1.5rem; }
+.nav-sec-lbl { font-size: 0.75rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 1px; font-weight: 700; margin-bottom: 0.5rem; margin-left: 8px; }
+.nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r); color: var(--text-secondary); cursor: pointer; font-weight: 500; margin-bottom: 4px; transition: var(--transition); }
+.nav-item:hover { background: var(--primary-light); color: var(--text-primary); }
+.nav-item.active { background: var(--primary); color: white; }
+.nav-icon { font-size: 1.1rem; }
+.nav-badge { margin-left: auto; background: var(--danger); color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; font-weight: 700; }
+
+.sb-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); }
+.sync-pill { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); padding: 6px 12px; background: var(--bg-main); border-radius: 20px; border: 1px solid var(--border); }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; }
+.sync-dot.pulse { animation: syncPulse 1.5s infinite; }
+@keyframes syncPulse { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.4); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+
+/* Forms, Design Components & Functional Pages */
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.page-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+.page-title { font-size: 1.75rem; font-weight: 700; tracking: -0.5px; }
+
+/* Grid Dashboard Engine Units */
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--rl); padding: 1.5rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
+.m-card { display: flex; flex-direction: column; gap: 8px; }
+.m-lbl { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; }
+.m-val { font-size: 1.75rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.m-sub { font-size: 0.8rem; color: var(--primary); display: flex; align-items: center; gap: 4px; }
+.m-sub.down { color: var(--danger); }
+
+.chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--rl); padding: 1.5rem; margin-bottom: 1.5rem; }
+.chart-card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; }
+.chart-wrap { width: 100%; height: 280px; position: relative; }
+
+/* Forms & Data Entry Utilities */
+.form-row { display: flex; gap: 1rem; margin-bottom: 1rem; }
+.form-row .form-group { flex: 1; margin-bottom: 0; }
+.form-group { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); }
+input[type="text"], input[type="number"], input[type="month"], input[type="date"], select {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 10px 14px;
+  border-radius: var(--r);
+  font-size: 0.95rem;
+  outline: none;
+  width: 100%;
+  transition: var(--transition);
+}
+input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.dual-name-wrap { display: flex; flex-direction: column; gap: 8px; background: var(--bg-main); padding: 10px; border-radius: var(--r); border: 1px solid var(--border); }
+.dual-name-row { display: flex; align-items: center; gap: 10px; }
+.dual-lang-tag { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; background: var(--border); border-radius: 4px; color: var(--text-secondary); min-width: 32px; text-align: center; }
+
+/* Dynamic Autocomplete Dropdown Configurations */
+.custom-select-wrap { position: relative; }
+.custom-select-trigger {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: var(--r);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: var(--transition);
+}
+.custom-select-trigger:hover { border-color: var(--text-secondary); }
+.custom-select-name { flex: 1; }
+.custom-select-name-en { font-weight: 500; font-size: 0.95rem; }
+.custom-select-name-bn { font-size: 0.85rem; color: var(--text-secondary); font-family: 'Hind Siliguri', sans-serif; }
+.custom-select-ph { font-size: 1.2rem; }
+.custom-select-arrow { font-size: 0.8rem; color: var(--text-secondary); }
+.custom-select-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 100;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  display: none;
+}
+.dropdown-search-wrap { padding: 8px; position: sticky; top: 0; background: var(--bg-sidebar); border-bottom: 1px solid var(--border); }
+.dropdown-item { padding: 10px 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.02); }
+.dropdown-item:hover { background: var(--primary-light); }
+.dd-item-title { font-weight: 500; font-size: 0.95rem; }
+.dd-item-sub { font-size: 0.8rem; color: var(--text-secondary); }
+.dd-item-stock { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; padding: 2px 6px; background: var(--bg-main); border-radius: 4px; border: 1px solid var(--border); }
+
+/* Buttons & Interface Interactivity States */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--r);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: var(--transition);
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255,255,255,0.35) 0%, transparent 60%);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: transform 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.45s ease;
+  z-index: -1;
+}
+.btn:active::after { opacity: 1; transform: scale(1.6); transition: 0s; }
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, 0 6px 14px -8px rgba(16,185,129,0.6); }
+.btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 10px 20px -10px rgba(16,185,129,0.7); }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-primary); }
+.btn-outline:hover { background: rgba(255,255,255,0.05); border-color: var(--text-secondary); transform: translateY(-1px); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-danger:hover { background: #dc2626; transform: translateY(-1px); }
+
+/* Cloud sync states */
+.sync-pill { cursor: pointer; }
+.sync-pill:hover { border-color: var(--text-secondary); }
+.sync-dot.cloud-ok { background: #10b981; }
+.sync-dot.cloud-connecting { background: var(--warning); }
+.sync-dot.cloud-off { background: var(--danger); animation: none !important; }
+.sync-dot.cloud-off.pulse { animation: none; }
+
+/* Store code chip */
+.store-code-chip { font-family: 'JetBrains Mono', monospace; letter-spacing: 2px; font-weight: 700; font-size: 1.4rem; background: var(--bg-main); border: 1px dashed var(--primary); color: var(--primary); padding: 12px; border-radius: var(--r); text-align: center; margin: 0.75rem 0; user-select: all; }
+
+/* Metric card micro-interactions */
+.card { transition: var(--transition), transform 0.25s cubic-bezier(0.4,0,0.2,1), box-shadow 0.25s ease; }
+.card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -18px rgba(0,0,0,0.55); border-color: #3f4d61; }
+.m-val { transition: var(--transition); }
+
+/* Nav micro-interaction */
+.nav-item { position: relative; }
+.nav-item::before { content: ''; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); width: 3px; height: 0; background: var(--primary); border-radius: 2px; transition: height 0.2s ease; }
+.nav-item.active::before { height: 60%; }
+.nav-item:active { transform: scale(0.98); }
+
+/* Input focus lift */
+input[type="text"], input[type="number"], input[type="month"], input[type="date"], select { transition: var(--transition), box-shadow 0.2s ease; }
+
+/* Skeleton shimmer for initial cloud load */
+.cloud-skeleton { position: relative; overflow: hidden; background: var(--bg-main); }
+.cloud-skeleton::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+  animation: shimmer 1.3s infinite;
+}
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn, .nav-item, .m-val { transition: none !important; animation: none !important; }
+}
+
+.section-tabs, .chart-tabs { display: flex; gap: 8px; background: var(--bg-main); padding: 4px; border-radius: var(--r); border: 1px solid var(--border); margin-bottom: 1.25rem; overflow-x: auto; }
+.stab, .ctab { background: transparent; border: none; color: var(--text-secondary); padding: 8px 16px; font-size: 0.9rem; font-weight: 500; cursor: pointer; border-radius: 6px; white-space: nowrap; transition: var(--transition); }
+.stab.active, .ctab.active { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+
+/* Table Elements */
+.table-wrap { width: 100%; overflow-x: auto; margin-top: 0.5rem; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+th { color: var(--text-secondary); padding: 12px 14px; font-weight: 600; border-bottom: 1px solid var(--border); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.02); color: var(--text-primary); }
+tr:hover td { background: rgba(255,255,255,0.01); }
+
+.preview-box { background: var(--primary-light); border: 1px dashed var(--primary); border-radius: var(--r); padding: 12px; font-size: 0.85rem; color: var(--primary); margin-bottom: 1rem; text-align: center; font-weight: 500; }
+.card-sub { font-size: 0.85rem; color: var(--text-secondary); margin-top: -6px; margin-bottom: 1.25rem; }
+
+/* Grid vs List View Management for Store Products */
+.filter-bar { display: flex; gap: 10px; margin-bottom: 1.5rem; flex-wrap: wrap; align-items: center; }
+.search-box { position: relative; flex: 1; min-width: 200px; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 0.9rem; }
+.view-toggle { display: flex; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg-main); margin-left: auto; }
+.view-btn { background: transparent; border: none; color: var(--text-secondary); padding: 8px 12px; cursor: pointer; font-size: 1rem; }
+.view-btn.active { background: var(--border); color: var(--text-primary); }
+
+.products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.25rem; }
+.prod-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--rl); padding: 1.25rem; display: flex; flex-direction: column; gap: 10px; position: relative; }
+.prod-card-title { font-weight: 600; font-size: 1.05rem; }
+.prod-card-meta { font-size: 0.8rem; color: var(--text-secondary); display: flex; justify-content: space-between; }
+.prod-card-price { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 1.25rem; color: var(--primary); margin-top: 4px; }
+.prod-card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.badge-low-stock { position: absolute; top: 12px; right: 12px; background: var(--danger2); color: var(--danger); font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+.products-list-view { display: flex; flex-direction: column; background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--rl); overflow: hidden; }
+.list-item-row { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 1rem; }
+.list-item-row:last-child { border-bottom: none; }
+.list-col-name { flex: 2; font-weight: 500; }
+.list-col-meta { flex: 1; font-size: 0.85rem; color: var(--text-secondary); }
+.list-col-price { flex: 1; font-family: 'JetBrains Mono', monospace; font-weight: 600; text-align: right; }
+.list-col-actions { flex: 1; display: flex; gap: 6px; justify-content: flex-end; }
+
+/* Image Upload Structural Simulation Elements */
+.img-upload-wrap { position: relative; border: 2px dashed var(--border); border-radius: var(--r); background: var(--bg-main); padding: 20px; text-align: center; cursor: pointer; transition: var(--transition); overflow: hidden; height: 120px; display: flex; align-items: center; justify-content: center; }
+.img-upload-wrap:hover { border-color: var(--primary); }
+.img-upload-wrap input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; z-index: 2; }
+.img-upload-placeholder { pointer-events: none; }
+.img-upload-icon { font-size: 1.5rem; margin-bottom: 4px; }
+.img-upload-txt { font-size: 0.85rem; font-weight: 500; }
+.img-upload-sub { font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px; }
+.img-preview { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; background: var(--bg-main); z-index: 1; }
+.img-remove { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.6); color: white; border: none; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; z-index: 3; font-weight: bold; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+
+/* Nested Category Accordion Layouts */
+.cat-item { border: 1px solid var(--border); background: var(--bg-card); border-radius: var(--r); margin-bottom: 8px; overflow: hidden; }
+.cat-hdr { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 500; transition: var(--transition); }
+.cat-hdr:hover { background: rgba(255,255,255,0.01); }
+.cat-hdr-arrow { font-size: 0.8rem; color: var(--text-secondary); transition: transform 0.2s; }
+.cat-item.open .cat-hdr-arrow { transform: rotate(90deg); }
+.subcat-box { padding: 12px 16px; background: var(--bg-main); border-top: 1px solid var(--border); display: none; }
+.cat-item.open .subcat-box { display: block; }
+.subcat-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.subcat-pill { font-size: 0.8rem; padding: 4px 10px; background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.subcat-pill-del { cursor: pointer; color: var(--danger); font-weight: bold; }
+.subcat-add-row { display: flex; gap: 8px; }
+
+/* Modal Engine Architectures */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: var(--transition);
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: var(--rl);
+  width: 100%;
+  max-width: 460px;
+  padding: 1.5rem;
+  transform: translateY(20px);
+  transition: var(--transition);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+.modal-sub { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem; }
+.modal-actions { display: flex; gap: 10px; margin-top: 1.5rem; }
+
+.empty { padding: 3rem 1rem; text-align: center; color: var(--text-secondary); }
+.empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+.empty-text { font-size: 0.9rem; }
+
+/* Mobile Adaptations */
+@media(max-width: 991px) {
+  .hamburger { display: block; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 4.5rem 1rem 1.5rem 1rem; }
+  .overlay.open { display: block; }
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="load-logo">🛒</div>
+  <div class="load-txt" id="load-txt">Loading MYSHOP...</div>
+  <div class="load-bar"><div class="load-bar-fill"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<button class="hamburger" onclick="toggleSidebar()">☰</button>
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="shell">
+<nav class="sidebar" id="sidebar">
+  <div class="sb-top">
+    <div class="brand">
+      <div class="brand-icon">🛒</div>
+      <div>
+        <div class="brand-name">MYSHOP</div>
+        <div class="brand-date" id="today-label">2026-05-22</div>
+      </div>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="lang-en" onclick="setLang('en')">English</button>
+      <button class="lang-btn" id="lang-bn" onclick="setLang('bn')">বাংলা</button>
+    </div>
+  </div>
+  
+  <div class="nav-sec">
+    <div class="nav-sec-lbl" id="lbl-ov">Overview</div>
+    <div class="nav-item active" onclick="goTo('dashboard',this)"><span class="nav-icon">📊</span><span id="n-dash">Dashboard</span></div>
+    <div class="nav-item" onclick="goTo('analytics',this)"><span class="nav-icon">📈</span><span id="n-an">Analytics</span></div>
+  </div>
+  
+  <div class="nav-sec">
+    <div class="nav-sec-lbl" id="lbl-mg">Manage</div>
+    <div class="nav-item" onclick="goTo('allproducts',this)"><span class="nav-icon">🗃️</span><span id="n-allp">All Products</span></div>
+    <div class="nav-item" onclick="goTo('addproduct',this)"><span class="nav-icon">📦</span><span id="n-addp">Add Product</span></div>
+    <div class="nav-item" onclick="goTo('sales',this)"><span class="nav-icon">🧾</span><span id="n-sale">Record Sale</span></div>
+    <div class="nav-item" onclick="goTo('restock',this)"><span class="nav-icon">🔄</span><span id="n-rest">Restock</span></div>
+    <div class="nav-item" onclick="goTo('categories',this)"><span class="nav-icon">🗂️</span><span id="n-cats">Categories</span></div>
+  </div>
+  
+  <div class="nav-sec">
+    <div class="nav-item" onclick="goTo('alerts',this)"><span class="nav-icon">🔔</span><span id="n-alrt">Alerts</span><span class="nav-badge" id="alert-count" style="display:none">0</span></div>
+  </div>
+  
+  <div class="sb-footer">
+    <div id="sync-status" class="sync-pill" onclick="openStoreModal()" title="Click to view/change Store Code"><span class="sync-dot cloud-connecting pulse"></span><span id="sync-txt">Local Storage Mode</span></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn btn-outline" style="font-size:12px;padding:6px 12px" onclick="exportCSV()" id="btn-export">Export CSV</button>
+      <button class="btn btn-outline" style="font-size:12px;padding:6px 12px;color:var(--danger);border-color:#f5c6c2" onclick="confirmReset()" id="btn-reset">Reset Data</button>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+
+  <!-- DASHBOARD PAGE -->
+  <div id="page-dashboard" class="page active">
+    <div class="page-hdr">
+      <div class="page-title" id="ttl-dash">Dashboard</div>
+      <div class="filter-bar" style="margin-bottom:0">
+        <label id="lbl-mo">Month:</label>
+        <input type="month" id="dash-month" onchange="renderDashboard()">
+      </div>
+    </div>
+    <div class="metric-grid" id="metrics"></div>
+    <div class="chart-card">
+      <div class="chart-card-title" id="ttl-dc">Daily Revenue & Profit</div>
+      <div class="chart-wrap"><canvas id="chart-daily"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="ttl-rec">Recent Sales</div>
+      <div class="table-wrap" id="recent-wrap"></div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PAGE -->
+  <div id="page-analytics" class="page">
+    <div class="page-hdr">
+      <div class="page-title" id="ttl-an">Analytics</div>
+      <div class="filter-bar" style="margin-bottom:0">
+        <label id="lbl-mo2">Month:</label>
+        <input type="month" id="an-month" onchange="renderAnalytics()">
+      </div>
+    </div>
+    <div class="chart-tabs">
+      <button class="ctab active" onclick="switchChart('selling',this)" id="ct-sell">Top Selling</button>
+      <button class="ctab" onclick="switchChart('revenue',this)" id="ct-rev">Top Revenue</button>
+      <button class="ctab" onclick="switchChart('profit',this)" id="ct-prof">Top Profit</button>
+      <button class="ctab" onclick="switchChart('category',this)" id="ct-cat">By Category</button>
+      <button class="ctab" onclick="switchChart('stockval',this)" id="ct-sv">Stock Value</button>
+      <button class="ctab" onclick="switchChart('trend',this)" id="ct-tr">Monthly Trend</button>
+    </div>
+    <div id="an-chart-wrap" class="chart-card" style="border:none; padding:0;">
+      <div class="chart-wrap" style="height: 340px;"><canvas id="chart-analytics"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ALL PRODUCTS PAGE -->
+  <div id="page-allproducts" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-allp">All Products</div>
+    <div class="filter-bar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="ap-search" oninput="renderAllProducts()" style="padding-left:34px;min-width:180px" placeholder="Search...">
+      </div>
+      <select id="ap-cat" onchange="updateSubCatFilter(); renderAllProducts()" style="min-width:140px"><option value="">All categories</option></select>
+      <select id="ap-sub" onchange="renderAllProducts()" style="min-width:130px"><option value="">All sub</option></select>
+      <select id="ap-type" onchange="renderAllProducts()" style="min-width:120px">
+        <option value="">All types</option>
+        <option value="opening" id="opt-open">Opening</option>
+        <option value="purchased" id="opt-purch">Purchased</option>
+      </select>
+      <div class="view-toggle">
+        <button class="view-btn active" id="vbtn-grid" onclick="setViewMode('grid',this)">⊞</button>
+        <button class="view-btn" id="vbtn-list" onclick="setViewMode('list',this)">☰</button>
+      </div>
+    </div>
+    <div id="ap-results"></div>
+  </div>
+
+  <!-- ADD PRODUCT PAGE -->
+  <div id="page-addproduct" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-addp">Add Product</div>
+    <div class="section-tabs">
+      <button class="stab active" id="stab-open" onclick="switchAddTab('opening',this)">Opening Stock</button>
+      <button class="stab" id="stab-purch" onclick="switchAddTab('purchased',this)">New Purchase</button>
+    </div>
+
+    <!-- OPENING STOCK -->
+    <div id="add-opening" class="card">
+      <div class="card-title" id="ttl-ao">Add Opening Stock</div>
+      <div class="card-sub" id="sub-ao">Existing inventory items - no formal invoice available</div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-ocat">Category</label><select id="op-cat" onchange="populateSubCat('op-cat','op-sub')"></select></div>
+        <div class="form-group"><label id="lbl-osub">Sub-category</label><select id="op-sub"></select></div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label id="lbl-opn">Product Name</label>
+        <div class="dual-name-wrap">
+          <div class="dual-name-row"><div class="dual-lang-tag">EN</div><input type="text" id="op-name-en" placeholder="e.g. Diploma Milk 500g"></div>
+          <div class="dual-name-row"><div class="dual-lang-tag">বাং</div><input type="text" id="op-name-bn" placeholder="যেমন: ডিপ্লোমা দুধ ৫০০গ্রাম" style="font-family:'Hind Siliguri',sans-serif"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label id="lbl-ounit">Unit</label>
+          <select id="op-unit">
+            <option value="piece">Piece / পিস</option>
+            <option value="kg">kg</option>
+            <option value="liter">Liter</option>
+            <option value="pack">Pack</option>
+            <option value="dozen">Dozen</option>
+            <option value="box">Box</option>
+            <option value="bottle">Bottle</option>
+          </select>
+        </div>
+        <div class="form-group"><label id="lbl-obuy">Estimated buy price (৳)</label><input type="number" id="op-buy" placeholder="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-ostk">Stock quantity</label><input type="number" id="op-stock" placeholder="0"></div>
+        <div class="form-group"><label id="lbl-oalrt">Low stock alert at</label><input type="number" id="op-alert" value="5" placeholder="5"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label id="lbl-oimg">Product Image (optional)</label>
+        <div class="img-upload-wrap" id="op-img-wrap">
+          <input type="file" id="op-img-input" accept="image/*" onchange="handleImgUpload('op')">
+          <div class="img-upload-placeholder" id="op-img-ph">
+            <div class="img-upload-icon">📷</div>
+            <div class="img-upload-txt" id="lbl-cup1">Click to upload image</div>
+            <div class="img-upload-sub">JPG, PNG — auto compressed</div>
+          </div>
+          <img class="img-preview" id="op-img-preview" style="display:none">
+          <button class="img-remove" id="op-img-remove" style="display:none" onclick="removeImg('op',event)">×</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addOpeningStock()"><span>+</span><span id="btn-ao">Add to Inventory</span></button>
+    </div>
+
+    <!-- PURCHASED STOCK -->
+    <div id="add-purchased" class="card" style="display:none">
+      <div class="card-title" id="ttl-ap2">Add New Purchased Product</div>
+      <div class="card-sub" id="sub-ap2">Newly procured supply - tracks cost logging details</div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-pcat">Category</label><select id="p-cat" onchange="populateSubCat('p-cat','p-sub')"></select></div>
+        <div class="form-group"><label id="lbl-psub">Sub-category</label><select id="p-sub"></select></div>
+      </div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label id="lbl-ppn">Product Name</label>
+        <div class="dual-name-wrap">
+          <div class="dual-name-row"><div class="dual-lang-tag">EN</div><input type="text" id="p-name-en" placeholder="e.g. Pran Milk 100ml"></div>
+          <div class="dual-name-row"><div class="dual-lang-tag">বাং</div><input type="text" id="p-name-bn" placeholder="যেমন: প্রাণ দুধ ১০০মিলি" style="font-family:'Hind Siliguri',sans-serif"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label id="lbl-punit">Unit</label>
+          <select id="p-unit">
+            <option value="piece">Piece / পিস</option>
+            <option value="kg">kg</option>
+            <option value="liter">Liter</option>
+            <option value="pack">Pack</option>
+            <option value="dozen">Dozen</option>
+            <option value="box">Box</option>
+            <option value="bottle">Bottle</option>
+          </select>
+        </div>
+        <div class="form-group"><label id="lbl-pcost">Total cost paid (৳)</label><input type="number" id="p-cost" oninput="updatePPreview()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-pqty">Quantity</label><input type="number" id="p-qty" placeholder="0" oninput="updatePPreview()"></div>
+        <div class="form-group"><label id="lbl-palrt">Low stock alert at</label><input type="number" id="p-alert" value="5" placeholder="5"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-psup">Supplier (optional)</label><input type="text" id="p-supplier" placeholder="e.g. Karwan Bazar"></div>
+        <div class="form-group"><label id="lbl-pdate">Date</label><input type="date" id="p-date"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label id="lbl-pimg">Product Image (optional)</label>
+        <div class="img-upload-wrap" id="p-img-wrap">
+          <input type="file" id="p-img-input" accept="image/*" onchange="handleImgUpload('p')">
+          <div class="img-upload-placeholder" id="p-img-ph">
+            <div class="img-upload-icon">📷</div>
+            <div class="img-upload-txt" id="lbl-cup2">Click to upload image</div>
+            <div class="img-upload-sub">JPG, PNG — auto compressed</div>
+          </div>
+          <img class="img-preview" id="p-img-preview" style="display:none">
+          <button class="img-remove" id="p-img-remove" style="display:none" onclick="removeImg('p',event)">×</button>
+        </div>
+      </div>
+      <div class="preview-box" id="p-preview">Enter cost and quantity to see per unit price</div>
+      <button class="btn btn-primary" onclick="addPurchasedProduct()"><span>+</span><span id="btn-ap2">Add & Log Purchase</span></button>
+    </div>
+  </div>
+
+  <!-- RECORD SALES PAGE -->
+  <div id="page-sales" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-sale">Record Sale</div>
+    <div class="card">
+      <div class="card-title" id="ttl-ns">New Sale</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label id="lbl-sp">Product</label>
+        <div class="custom-select-wrap" id="prod-select-wrap">
+          <div class="custom-select-trigger" id="prod-select-trigger" onclick="toggleProdSelect(event)">
+            <div class="custom-select-ph" id="sel-ph">🛍️</div>
+            <div class="custom-select-name">
+              <div class="custom-select-name-en" id="sel-name-en">Select a product...</div>
+              <div class="custom-select-name-bn" id="sel-name-bn" style="display:none"></div>
+            </div>
+            <div class="custom-select-arrow" id="sel-arrow">▼</div>
+          </div>
+          <div class="custom-select-dropdown" id="prod-dropdown"></div>
+        </div>
+        <input type="hidden" id="s-product-id">
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-sqty">Quantity</label><input type="number" id="s-qty" value="1" min="1" oninput="updateSellPreview()"></div>
+        <div class="form-group"><label id="lbl-sp2">Selling price per unit (৳)</label><input type="number" id="s-price" oninput="updateSellPreview()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-sdate">Date</label><input type="date" id="s-date"></div>
+        <div class="form-group"><label id="lbl-scust">Customer (optional)</label><input type="text" id="s-customer" placeholder="Customer name"></div>
+      </div>
+      <div class="preview-box" id="sell-preview">Select product and enter price to see profit</div>
+      <button class="btn btn-primary" onclick="recordSale()"><span>✓</span><span id="btn-rs">Record Sale</span></button>
+    </div>
+    
+    <div class="card">
+      <div class="card-title" id="ttl-sh">Sales History</div>
+      <div class="filter-bar">
+        <label id="lbl-mo3">Month:</label>
+        <input type="month" id="sales-month" onchange="renderSalesList()">
+      </div>
+      <div class="table-wrap" id="sales-list"></div>
+    </div>
+  </div>
+
+  <!-- RESTOCK PAGE -->
+  <div id="page-restock" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-rest">Restock</div>
+    <div class="card">
+      <div class="card-title" id="ttl-rp">Restock Existing Product</div>
+      <div class="card-sub" id="sub-rp">Logs additional load streams into inventory matching current catalog keys</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label id="lbl-rp">Product</label>
+        <div class="custom-select-wrap" id="rest-select-wrap">
+          <div class="custom-select-trigger" id="rest-select-trigger" onclick="toggleRestSelect(event)">
+            <div class="custom-select-ph" id="rsel-ph">🛍️</div>
+            <div class="custom-select-name">
+              <div class="custom-select-name-en" id="rsel-name-en">Select a product...</div>
+              <div class="custom-select-name-bn" id="rsel-name-bn" style="display:none"></div>
+            </div>
+            <div class="custom-select-arrow" id="rsel-arrow">▼</div>
+          </div>
+          <div class="custom-select-dropdown" id="rest-dropdown"></div>
+        </div>
+        <input type="hidden" id="r-product-id">
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-rqty">Quantity added</label><input type="number" id="r-qty" placeholder="0" oninput="updateRestockPreview()"></div>
+        <div class="form-group"><label id="lbl-rcost">Total cost paid (৳)</label><input type="number" id="r-cost" placeholder="0" oninput="updateRestockPreview()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-rdate">Date</label><input type="date" id="r-date"></div>
+        <div class="form-group"><label id="lbl-rsup">Supplier (optional)</label><input type="text" id="r-supplier" placeholder="Supplier name"></div>
+      </div>
+      <div class="preview-box" id="r-preview">Select product, enter cost and qty</div>
+      <button class="btn btn-primary" onclick="logRestock()"><span>↑</span><span id="btn-us">Update Stock</span></button>
+    </div>
+    
+    <div class="card">
+      <div class="card-title" id="ttl-ph">Purchase History</div>
+      <div class="filter-bar">
+        <label id="lbl-mo4">Month:</label>
+        <input type="month" id="restock-month" onchange="renderRestockList()">
+      </div>
+      <div class="table-wrap" id="restock-list"></div>
+    </div>
+  </div>
+
+  <!-- CATEGORIES PAGE -->
+  <div id="page-categories" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-cats">Categories</div>
+    <div class="card">
+      <div class="card-title" id="ttl-ac">Add New Category</div>
+      <div class="form-row">
+        <div class="form-group"><label id="lbl-cn">Category name</label><input type="text" id="new-cat-name" placeholder="e.g. Dairy, Cosmetics..."></div>
+        <div class="form-group" style="justify-content:flex-end"><button class="btn btn-primary" style="margin-top:22px" onclick="addCategory()"><span>+</span><span id="btn-ac">Add Category</span></button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" id="ttl-yc">Your Categories</div>
+      <div class="card-sub" id="sub-yc">Expand entries to add or edit subcategory parameters</div>
+      <div id="cat-list"></div>
+    </div>
+  </div>
+
+  <!-- ALERTS PAGE -->
+  <div id="page-alerts" class="page">
+    <div class="page-title" style="margin-bottom:1.2rem" id="ttl-alrt">Stock Alerts</div>
+    <div id="alerts-list"></div>
+  </div>
+
+</main>
+</div>
+
+<!-- QUICK SELL MODAL -->
+<div class="modal-overlay" id="sell-modal">
+  <div class="modal">
+    <div class="modal-title" id="ttl-qs">Quick Sell</div>
+    <div class="modal-sub" id="sm-sub"></div>
+    <div style="text-align:center;margin-bottom:12px"><img id="sm-img" style="width:80px;height:80px;object-fit:cover;border-radius:var(--rl);border:1px solid var(--border);display:none"></div>
+    <div class="form-row">
+      <div class="form-group"><label id="lbl-smqty">Quantity</label><input type="number" id="sm-qty" value="1" min="1" oninput="updateSellModal()"></div>
+      <div class="form-group"><label id="lbl-smdate">Date</label><input type="date" id="sm-date"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:12px"><label id="lbl-smpr">Selling price per unit (৳)</label><input type="number" id="sm-price" oninput="updateSellModal()"></div>
+    <div class="preview-box" id="sm-preview">Enter price to see profit</div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="confirmSellModal()"><span>✓</span><span id="btn-sm">Sell</span></button>
+      <button class="btn btn-outline" onclick="closeSellModal()" id="btn-smc">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT PRODUCT MODAL -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title" id="ttl-ep">Edit Product</div>
+    <div class="modal-sub" id="em-sub">Modify inventory metrics down the line</div>
+    <input type="hidden" id="em-id">
+    <div class="form-group" style="margin-bottom:12px">
+      <label id="lbl-epn">Product Name</label>
+      <div class="dual-name-wrap">
+        <div class="dual-name-row"><div class="dual-lang-tag">EN</div><input type="text" id="em-name-en"></div>
+        <div class="dual-name-row"><div class="dual-lang-tag">বাং</div><input type="text" id="em-name-bn" style="font-family:'Hind Siliguri',sans-serif"></div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label id="lbl-ecat">Category</label><select id="em-cat" onchange="populateSubCat('em-cat','em-sub2')"></select></div>
+      <div class="form-group"><label id="lbl-esub">Sub-category</label><select id="em-sub2"></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label id="lbl-ebuy">Buy price (৳)</label><input type="number" id="em-buy"></div>
+      <div class="form-group"><label id="lbl-estk">Stock</label><input type="number" id="em-stock"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label id="lbl-ealrt">Alert at</label><input type="number" id="em-alert"></div>
+      <div class="form-group"><label id="lbl-eunit">Unit</label>
+        <select id="em-unit">
+          <option value="piece">Piece</option>
+          <option value="kg">kg</option>
+          <option value="liter">Liter</option>
+          <option value="pack">Pack</option>
+          <option value="dozen">Dozen</option>
+          <option value="box">Box</option>
+          <option value="bottle">Bottle</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:14px"><label id="lbl-eimg">Product Image</label>
+      <div class="img-upload-wrap" id="em-img-wrap">
+        <input type="file" id="em-img-input" accept="image/*" onchange="handleImgUpload('em')">
+        <div class="img-upload-placeholder" id="em-img-ph">
+          <div class="img-upload-icon">📷</div>
+          <div class="img-upload-txt">Click to change image</div>
+          <div class="img-upload-sub">JPG, PNG — auto compressed</div>
+        </div>
+        <img class="img-preview" id="em-img-preview" style="display:none">
+        <button class="img-remove" id="em-img-remove" style="display:none" onclick="removeImg('em',event)">×</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="saveEdit()" id="btn-esv">Save</button>
+      <button class="btn btn-outline" onclick="closeEditModal()" id="btn-ecn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET CONFIRMATION MODAL -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--danger)" id="ttl-reset-hdr">⚠️ Reset All Data</div>
+    <div class="modal-sub" id="sub-reset">This will permanently wipe all components saved inside local cache. This action cannot be reversed.</div>
+    <div style="background:var(--danger2);border:1px solid #f5c6c2;border-radius:var(--r);padding:12px 14px;font-size:13px;color:var(--danger);margin-bottom:1rem" id="txt-reset-warn">
+      All records will be destroyed immediately. Confirm verification below.
+    </div>
+    <div class="form-group" style="margin-bottom:1rem">
+      <label id="lbl-reset-confirm">Type <strong>RESET</strong> to confirm</label>
+      <input type="text" id="reset-confirm-input" placeholder="Type RESET here...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="executeReset()" id="btn-reset-confirm">Delete Everything</button>
+      <button class="btn btn-outline" onclick="closeResetModal()" id="btn-reset-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- STORE CODE / CLOUD PAIRING MODAL -->
+<div class="modal-overlay" id="store-modal">
+  <div class="modal">
+    <div class="modal-title" id="ttl-store-hdr">☁️ Cloud Sync — Store Code</div>
+    <div class="modal-sub" id="sub-store">Ei code diye apnar shob device (phone, tablet, PC) ke ekই shop data-r sathe jog korte parben. Notun shop hole "Create New Store" chapun, ar purono shop-e jog hote hole code type kore "Join Store" chapun.</div>
+    <div class="store-code-chip" id="store-code-display" style="display:none"></div>
+    <div class="form-group">
+      <label id="lbl-store-code">Enter Store Code</label>
+      <input type="text" id="store-code-input" placeholder="e.g. SHOP-4821" style="text-transform:uppercase">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="joinStore()" id="btn-store-join">Join Store</button>
+      <button class="btn btn-outline" onclick="createNewStore()" id="btn-store-new">Create New Store</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase (compat) SDK — required for real-time cloud sync -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// --- STATE MANAGEMENT ENGINE CORE ---
+let state = {
+  lang: 'en',
+  viewMode: 'grid',
+  activePage: 'dashboard',
+  currentChart: 'selling',
+  products: JSON.parse(localStorage.getItem('myshop_products')) || [],
+  sales: JSON.parse(localStorage.getItem('myshop_sales')) || [],
+  purchases: JSON.parse(localStorage.getItem('myshop_purchases')) || [],
+  categories: JSON.parse(localStorage.getItem('myshop_categories')) || [
+    { id: 'cat-1', name: 'Dairy', subcategories: ['Milk', 'Butter', 'Cheese'] },
+    { id: 'cat-2', name: 'Cosmetics', subcategories: ['Soap', 'Shampoo', 'Lotion'] },
+    { id: 'cat-3', name: 'Groceries', subcategories: ['Rice', 'Dal', 'Oil', 'Flour'] },
+    { id: 'cat-4', name: 'Confectionery', subcategories: ['Biscuits', 'Chocolate', 'Cakes'] }
+  ]
+};
+
+function saveState() {
+  localStorage.setItem('myshop_products', JSON.stringify(state.products));
+  localStorage.setItem('myshop_sales', JSON.stringify(state.sales));
+  localStorage.setItem('myshop_purchases', JSON.stringify(state.purchases));
+  localStorage.setItem('myshop_categories', JSON.stringify(state.categories));
+  updateAlertBadge();
+  queueCloudPush();
+}
+
+// ================= CLOUD SYNC ENGINE (Firebase Firestore) =================
+// 1) Paste your Firebase project config below (see setup guide provided).
+// 2) Every device that enters the SAME Store Code below stays in real-time sync.
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_API_KEY",
+  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
+  projectId: "PASTE_YOUR_PROJECT_ID",
+  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_SENDER_ID",
+  appId: "PASTE_APP_ID"
+};
+
+let cloudDb = null;
+let cloudUnsub = null;
+let storeId = localStorage.getItem('myshop_store_id') || null;
+let isApplyingRemote = false;
+let cloudPushTimer = null;
+let cloudReady = false;
+
+function setSyncPill(mode, textEn, textBn) {
+  const dot = document.querySelector('#sync-status .sync-dot');
+  const txt = document.getElementById('sync-txt');
+  if (!dot || !txt) return;
+  dot.classList.remove('cloud-ok', 'cloud-connecting', 'cloud-off', 'pulse');
+  if (mode === 'ok') dot.classList.add('cloud-ok');
+  if (mode === 'connecting') { dot.classList.add('cloud-connecting', 'pulse'); }
+  if (mode === 'off') dot.classList.add('cloud-off');
+  txt.textContent = state.lang === 'en' ? textEn : textBn;
+}
+
+function initCloudSync() {
+  try {
+    if (firebaseConfig.apiKey.startsWith('PASTE_')) {
+      setSyncPill('off', 'Local Storage Mode (Firebase not configured)', 'লোকাল মোড (Firebase কনফিগার করা হয়নি)');
+      return;
+    }
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    cloudDb = firebase.firestore();
+    cloudReady = true;
+
+    if (!storeId) {
+      document.getElementById('store-modal').classList.add('open');
+      setSyncPill('off', 'Not connected — set a Store Code', 'সংযুক্ত নয় — Store Code বসান');
+      return;
+    }
+    attachCloudListener();
+  } catch (e) {
+    console.error(e);
+    setSyncPill('off', 'Cloud connection failed', 'ক্লাউড সংযোগ ব্যর্থ');
+  }
+}
+
+function attachCloudListener() {
+  if (!cloudDb || !storeId) return;
+  setSyncPill('connecting', 'Connecting to cloud...', 'ক্লাউডে সংযুক্ত হচ্ছে...');
+  if (cloudUnsub) cloudUnsub();
+  const docRef = cloudDb.collection('shops').doc(storeId);
+  cloudUnsub = docRef.onSnapshot({ includeMetadataChanges: true }, (snap) => {
+    const fromCache = snap.metadata.fromCache;
+    if (snap.exists) {
+      const data = snap.data();
+      isApplyingRemote = true;
+      state.products = data.products || [];
+      state.sales = data.sales || [];
+      state.purchases = data.purchases || [];
+      state.categories = data.categories && data.categories.length ? data.categories : state.categories;
+      localStorage.setItem('myshop_products', JSON.stringify(state.products));
+      localStorage.setItem('myshop_sales', JSON.stringify(state.sales));
+      localStorage.setItem('myshop_purchases', JSON.stringify(state.purchases));
+      localStorage.setItem('myshop_categories', JSON.stringify(state.categories));
+      updateAlertBadge();
+      renderCurrentPage();
+      isApplyingRemote = false;
+    } else {
+      // First time this store code is used — seed it with current local data
+      docRef.set({
+        products: state.products, sales: state.sales,
+        purchases: state.purchases, categories: state.categories,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    setSyncPill(fromCache ? 'connecting' : 'ok',
+      fromCache ? 'Syncing...' : 'Synced to cloud ✓',
+      fromCache ? 'সিঙ্ক হচ্ছে...' : 'ক্লাউডে সিঙ্ক হয়েছে ✓');
+  }, (err) => {
+    console.error(err);
+    setSyncPill('off', 'Offline — will retry', 'অফলাইন — আবার চেষ্টা হবে');
+  });
+}
+
+function queueCloudPush() {
+  if (!cloudReady || !storeId || isApplyingRemote) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => {
+    if (!cloudDb) return;
+    cloudDb.collection('shops').doc(storeId).set({
+      products: state.products, sales: state.sales,
+      purchases: state.purchases, categories: state.categories,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }).catch(e => console.error(e));
+  }, 500);
+}
+
+function openStoreModal() {
+  document.getElementById('store-code-display').style.display = storeId ? 'block' : 'none';
+  if (storeId) document.getElementById('store-code-display').textContent = storeId;
+  document.getElementById('store-modal').classList.add('open');
+}
+function closeStoreModal() { document.getElementById('store-modal').classList.remove('open'); }
+
+function joinStore() {
+  const code = document.getElementById('store-code-input').value.trim().toUpperCase();
+  if (!code) { showToast('Enter a valid store code', true); return; }
+  storeId = code;
+  localStorage.setItem('myshop_store_id', storeId);
+  document.getElementById('store-modal').classList.remove('open');
+  attachCloudListener();
+  showToast('Joined store: ' + code);
+}
+
+function createNewStore() {
+  const code = 'SHOP-' + Math.floor(1000 + Math.random() * 9000);
+  storeId = code;
+  localStorage.setItem('myshop_store_id', storeId);
+  document.getElementById('store-code-input').value = code;
+  document.getElementById('store-code-display').style.display = 'block';
+  document.getElementById('store-code-display').textContent = code;
+  attachCloudListener();
+  showToast('New store created — share this code with other devices');
+}
+
+function renderCurrentPage() {
+  const pageId = state.activePage;
+  if (pageId === 'dashboard') renderDashboard();
+  if (pageId === 'analytics') renderAnalytics();
+  if (pageId === 'allproducts') renderAllProducts();
+  if (pageId === 'categories') renderCategoriesPage();
+  if (pageId === 'alerts') renderAlertsPage();
+  if (pageId === 'sales') renderSalesList();
+  if (pageId === 'restock') renderRestockList();
+  populateAllSelectElements();
+}
+
+// --- LOCALIZATION ENGINE ARCHITECTURE ---
+const dictionary = {
+  en: {
+    'lbl-ov': 'Overview', 'n-dash': 'Dashboard', 'n-an': 'Analytics', 'lbl-mg': 'Manage',
+    'n-allp': 'All Products', 'n-addp': 'Add Product', 'n-sale': 'Record Sale', 'n-rest': 'Restock',
+    'n-cats': 'Categories', 'n-alrt': 'Alerts', 'btn-export': 'Export CSV', 'btn-reset': 'Reset Data',
+    'ttl-dash': 'Dashboard', 'lbl-mo': 'Month:', 'ttl-dc': 'Daily Revenue & Profit', 'ttl-rec': 'Recent Sales',
+    'ttl-an': 'Analytics', 'lbl-mo2': 'Month:', 'ct-sell': 'Top Selling', 'ct-rev': 'Top Revenue',
+    'ct-prof': 'Top Profit', 'ct-cat': 'By Category', 'ct-sv': 'Stock Value', 'ct-tr': 'Monthly Trend',
+    'ttl-allp': 'All Products', 'opt-open': 'Opening', 'opt-purch': 'Purchased', 'ttl-addp': 'Add Product',
+    'stab-open': 'Opening Stock', 'stab-purch': 'New Purchase', 'ttl-ao': 'Add Opening Stock',
+    'sub-ao': 'Existing inventory items - no formal invoice available', 'lbl-ocat': 'Category',
+    'lbl-osub': 'Sub-category', 'lbl-opn': 'Product Name', 'lbl-ounit': 'Unit', 'lbl-obuy': 'Estimated buy price (৳)',
+    'lbl-ostk': 'Stock quantity', 'lbl-oalrt': 'Low stock alert at', 'lbl-oimg': 'Product Image (optional)',
+    'lbl-cup1': 'Click to upload image', 'btn-ao': 'Add to Inventory', 'ttl-ap2': 'Add New Purchased Product',
+    'sub-ap2': 'Newly procured supply - tracks cost logging details', 'lbl-pcat': 'Category', 'lbl-psub': 'Sub-category',
+    'lbl-ppn': 'Product Name', 'lbl-punit': 'Unit', 'lbl-pcost': 'Total cost paid (৳)', 'lbl-pqty': 'Quantity',
+    'lbl-palrt': 'Low stock alert at', 'lbl-psup': 'Supplier (optional)', 'lbl-pdate': 'Date',
+    'lbl-pimg': 'Product Image (optional)', 'lbl-cup2': 'Click to upload image', 'btn-ap2': 'Add & Log Purchase',
+    'ttl-sale': 'Record Sale', 'ttl-ns': 'New Sale', 'lbl-sp': 'Product', 'lbl-sqty': 'Quantity',
+    'lbl-sp2': 'Selling price per unit (৳)', 'lbl-sdate': 'Date', 'lbl-scust': 'Customer (optional)',
+    'btn-rs': 'Record Sale', 'ttl-sh': 'Sales History', 'lbl-mo3': 'Month:', 'ttl-rest': 'Restock',
+    'ttl-rp': 'Restock Existing Product', 'sub-rp': 'Logs additional load streams into inventory matching current catalog keys',
+    'lbl-rp': 'Product', 'lbl-rqty': 'Quantity added', 'lbl-rcost': 'Total cost paid (৳)', 'lbl-rdate': 'Date',
+    'lbl-rsup': 'Supplier (optional)', 'btn-us': 'Update Stock', 'ttl-ph': 'Purchase History',
+    'lbl-mo4': 'Month:', 'ttl-cats': 'Categories', 'ttl-ac': 'Add New Category', 'lbl-cn': 'Category name',
+    'btn-ac': 'Add Category', 'ttl-yc': 'Your Categories', 'sub-yc': 'Expand entries to add or edit subcategory parameters',
+    'ttl-alrt': 'Stock Alerts', 'ttl-qs': 'Quick Sell', 'lbl-smqty': 'Quantity', 'lbl-smdate': 'Date',
+    'lbl-smpr': 'Selling price per unit (৳)', 'btn-sm': 'Sell', 'btn-smc': 'Cancel', 'ttl-ep': 'Edit Product',
+    'em-sub': 'Modify inventory metrics down the line', 'lbl-epn': 'Product Name', 'lbl-ecat': 'Category',
+    'lbl-esub': 'Sub-category', 'lbl-ebuy': 'Buy price (৳)', 'lbl-estk': 'Stock', 'lbl-ealrt': 'Alert at',
+    'lbl-eunit': 'Unit', 'lbl-eimg': 'Product Image', 'btn-esv': 'Save', 'btn-ecn': 'Cancel',
+    'ttl-reset-hdr': '⚠️ Reset All Data', 'sub-reset': 'This will permanently wipe all components saved inside local cache. This action cannot be reversed.',
+    'txt-reset-warn': 'All records will be destroyed immediately. Confirm verification below.',
+    'lbl-reset-confirm': 'Type <strong>RESET</strong> to confirm', 'btn-reset-confirm': 'Delete Everything',
+    'btn-reset-cancel': 'Cancel', 'txt-nc': 'No categories added yet'
+  },
+  bn: {
+    'lbl-ov': 'সারসংক্ষেপ', 'n-dash': 'ড্যাশবোর্ড', 'n-an': 'অ্যানালিটিক্স', 'lbl-mg': 'ব্যবস্থাপনা',
+    'n-allp': 'সব প্রোডাক্ট', 'n-addp': 'নতুন প্রোডাক্ট', 'n-sale': 'বিক্রয় রেকর্ড', 'n-rest': 'স্টক রিফিল',
+    'n-cats': 'ক্যাটাগরি', 'n-alrt': 'অ্যালার্ট', 'btn-export': 'ডাউনলোড CSV', 'btn-reset': 'ডাটা রিসেট',
+    'ttl-dash': 'ড্যাশবোর্ড ওভারভিউ', 'lbl-mo': 'মাস নির্বাচন:', 'ttl-dc': 'দৈনিক আয় ও লাভ ট্র্যাকার', 'ttl-rec': 'সাম্প্রতিক বিক্রয়সমূহ',
+    'ttl-an': 'ব্যবসায়িক বিশ্লেষণ', 'lbl-mo2': 'মাস নির্বাচন:', 'ct-sell': 'সর্বাধিক বিক্রিত', 'ct-rev': 'সর্বোচ্চ আয়',
+    'ct-prof': 'সর্বোচ্চ লাভ', 'ct-cat': 'ক্যাটাগরি ভিত্তিক', 'ct-sv': 'স্টক ভ্যালু মূল্যায়ন', 'ct-tr': 'মাসিক ট্রেন্ড',
+    'ttl-allp': 'মজুদ সব প্রোডাক্ট', 'opt-open': 'ওপেনিং স্টক', 'opt-purch': 'নতুন কেনা', 'ttl-addp': 'প্রোডাক্ট যুক্ত করুন',
+    'stab-open': 'ওপেনিং (পুরাতন স্টক)', 'stab-purch': 'নতুন চালান ইনভয়েস', 'ttl-ao': 'ওপেনিং স্টক যুক্ত করুন',
+    'sub-ao': 'পূর্বের অবিক্রিত পণ্য — কোনো ইনভয়েস নেই, আনুমানিক মূল্য হিসাব হবে', 'lbl-ocat': 'ক্যাটাগরি',
+    'lbl-osub': 'সাব-ক্যাটাগরি', 'lbl-opn': 'প্রোডাক্টের নাম', 'lbl-ounit': 'পরিমাপ ইউনিট', 'lbl-obuy': 'আনুমানিক ক্রয়মূল্য (৳)',
+    'lbl-ostk': 'স্টক পরিমাণ', 'lbl-oalrt': 'কম স্টকের সতর্কবার্তা সীমা', 'lbl-oimg': 'পণ্য ছবি (ঐচ্ছিক)',
+    'lbl-cup1': 'ছবি আপলোড করতে ক্লিক করুন', 'btn-ao': 'ইনভেন্টরিতে যুক্ত করুন', 'ttl-ap2': 'নতুন কেনা পণ্য যুক্ত করুন',
+    'sub-ap2': 'নতুন চালান — নির্দিষ্ট ক্যাশমেমো বা ইনভয়েস ট্র্যাকার', 'lbl-pcat': 'ক্যাটাগরি', 'lbl-psub': 'সাব-ক্যাটাগরি',
+    'lbl-ppn': 'প্রোডাক্টের নাম', 'lbl-punit': 'পরিমাপ ইউনিট', 'lbl-pcost': 'মোট ক্রয়মূল্য খরচ (৳)', 'lbl-pqty': 'মোট পরিমাণ',
+    'lbl-palrt': 'কম স্টকের সতর্কবার্তা সীমা', 'lbl-psup': 'সরবরাহকারী / পাইকারি বাজার', 'lbl-pdate': 'তারিখ',
+    'lbl-pimg': 'পণ্য ছবি (ঐচ্ছিক)', 'lbl-cup2': 'ছবি আপলোড করতে ক্লিক করুন', 'btn-ap2': 'ক্রয় রিসিট ও লগ যুক্ত করুন',
+    'ttl-sale': 'বিক্রয় হিসাব', 'ttl-ns': 'নতুন কাস্টমার রিসিট', 'lbl-sp': 'প্রোডাক্ট সিলেক্ট', 'lbl-sqty': 'পরিমাণ',
+    'lbl-sp2': 'একক খুচরা বিক্রয়মূল্য (৳)', 'lbl-sdate': 'তারিখ', 'lbl-scust': 'ক্রেতার নাম (ঐচ্ছিক)',
+    'btn-rs': 'বিক্রয় নিশ্চিত করুন', 'ttl-sh': 'বিক্রয়ের খতিয়ান খাতা', 'lbl-mo3': 'মাস:', 'ttl-rest': 'স্টক আপডেট',
+    'ttl-rp': 'বিদ্যমান প্রোডাক্ট রিফিল করুন', 'sub-rp': 'পূর্বে যুক্ত থাকা পণ্যের নতুন স্টক রিসিট যুক্ত করার খাতা',
+    'lbl-rp': 'প্রোডাক্ট সিলেক্ট', 'lbl-rqty': 'নতুন চালানের পরিমাণ', 'lbl-rcost': 'চালানের মোট ক্রয়মূল্য (৳)', 'lbl-rdate': 'তারিখ',
+    'lbl-rsup': 'সরবরাহকারী প্রতিষ্ঠান (ঐচ্ছিক)', 'btn-us': 'স্টক পরিমাণ বৃদ্ধি করুন', 'ttl-ph': 'ক্রয় ও চালানের ইতিহাস',
+    'lbl-mo4': 'মাস:', 'ttl-cats': 'পণ্য ক্যাটাগরি কনফিগ', 'ttl-ac': 'নতুন ক্যাটাগরি তৈরি', 'lbl-cn': 'ক্যাটাগরির নাম',
+    'btn-ac': 'ক্যাটাগরি সেভ করুন', 'ttl-yc': 'আপনার সক্রিয় ক্যাটাগরিসমূহ', 'sub-yc': 'সাব-ক্যাটাগরি যোগ বা সম্পাদনা করতে এন্ট্রিটি বড় করুন',
+    'ttl-alrt': 'স্টক ফুরিয়ে যাওয়ার সতর্কবার্তা', 'ttl-qs': 'দ্রুত বিক্রয় এন্ট্রি', 'lbl-smqty': 'পরিমাণ', 'lbl-smdate': 'তারিখ',
+    'lbl-smpr': 'একক খুচরা বিক্রয়মূল্য (৳)', 'btn-sm': 'বিক্রয় সম্পন্ন', 'btn-smc': 'বাতিল', 'ttl-ep': 'প্রোডাক্ট এডিট',
+    'em-sub': 'ইনভেন্টরি পণ্যের প্যারামিটার পরিবর্তন করুন', 'lbl-epn': 'প্রোডাক্টের নাম', 'lbl-ecat': 'ক্যাটাগরি',
+    'lbl-esub': 'সাব-ক্যাটাগরি', 'lbl-ebuy': 'ক্রয়মূল্য (৳)', 'lbl-estk': 'সক্রিয় স্টক', 'lbl-ealrt': 'অ্যালার্ট সীমা',
+    'lbl-eunit': 'ইউনিট', 'lbl-eimg': 'প্রোডাক্ট ইমেজ', 'btn-esv': 'আপডেট নিশ্চিত করুন', 'btn-ecn': 'বাতিল',
+    'ttl-reset-hdr': '⚠️ সমস্ত ডাটা মুছে ফেলুন', 'sub-reset': 'এটি লোকাল ক্যাশে সংরক্ষিত সমস্ত পণ্য, বিক্রয় এবং চালানের ইতিহাস স্থায়ীভাবে মুছে ফেলবে। এই অপারেশনটি রিভার্স করা যাবে না।',
+    'txt-reset-warn': 'সব রেকর্ড এখনই ধ্বংস হয়ে যাবে। নিচে ভেরিফিকেশন কোড লিখুন।',
+    'lbl-reset-confirm': 'নিশ্চিত করতে ইংরেজি বড় অক্ষরে <strong>RESET</strong> লিখুন', 'btn-reset-confirm': 'সম্পূর্ণ ডাটাবেজ ধ্বংস করুন',
+    'btn-reset-cancel': 'বাতিল', 'txt-nc': 'কোন ক্যাটাগরি পাওয়া যায়নি'
+  }
+};
+
+function setLang(langCode) {
+  state.lang = langCode;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`lang-${langCode}`).classList.add('active');
+  
+  const dict = dictionary[langCode];
+  for (let key in dict) {
+    const el = document.getElementById(key);
+    if (el) {
+      if (el.tagName === 'INPUT' && el.getAttribute('placeholder')) {
+         // Keep placeholder handling clean if injected manually
+      } else {
+         el.innerHTML = dict[key];
+      }
+    }
+  }
+  
+  // Refresh translations inside dynamically rendered segments
+  if (state.activePage === 'dashboard') renderDashboard();
+  if (state.activePage === 'analytics') renderAnalytics();
+  if (state.activePage === 'allproducts') renderAllProducts();
+  if (state.activePage === 'categories') renderCategoriesPage();
+  if (state.activePage === 'alerts') renderAlertsPage();
+  
+  // Re-populate system selectors
+  populateAllSelectElements();
+}
+
+// --- CORE NAVIGATION SYSTEMS ---
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function goTo(pageId, element) {
+  state.activePage = pageId;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  
+  document.getElementById(`page-${pageId}`).classList.add('active');
+  if (element) element.classList.add('active');
+  
+  closeSidebar();
+  
+  if (pageId === 'dashboard') renderDashboard();
+  if (pageId === 'analytics') renderAnalytics();
+  if (pageId === 'allproducts') renderAllProducts();
+  if (pageId === 'categories') renderCategoriesPage();
+  if (pageId === 'alerts') renderAlertsPage();
+}
+
+// --- UTILITY UTILITIES ---
+function showToast(msg, isDanger = false) {
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.style.background = isDanger ? 'var(--danger)' : 'var(--primary)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function initDatePickers() {
+  const today = new Date().toISOString().split('T')[0];
+  const curMonth = today.substring(0, 7);
+  
+  ['p-date', 's-date', 'r-date', 'sm-date'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = today;
+  });
+  
+  ['dash-month', 'an-month', 'sales-month', 'restock-month'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = curMonth;
+  });
+  
+  document.getElementById('today-label').innerText = today;
+}
+
+// --- DYNAMIC OPTIMIZED CUSTOM SELECT ARCHITECTURE ---
+let activeDropdownId = null;
+
+function toggleProdSelect(e) {
+  e.stopPropagation();
+  closeAllDropdowns();
+  const d = document.getElementById('prod-dropdown');
+  d.style.display = d.style.display === 'block' ? 'none' : 'block';
+  if (d.style.display === 'block') {
+    renderDropdownItems('prod-dropdown', 's-product-id', selectSaleProduct);
+  }
+}
+
+function toggleRestSelect(e) {
+  e.stopPropagation();
+  closeAllDropdowns();
+  const d = document.getElementById('rest-dropdown');
+  d.style.display = d.style.display === 'block' ? 'none' : 'block';
+  if (d.style.display === 'block') {
+    renderDropdownItems('rest-dropdown', 'r-product-id', selectRestockProduct);
+  }
+}
+
+function closeAllDropdowns() {
+  document.getElementById('prod-dropdown').style.display = 'none';
+  document.getElementById('rest-dropdown').style.display = 'none';
+}
+
+function renderDropdownItems(divId, hiddenId, callbackName) {
+  const div = document.getElementById(divId);
+  if (state.products.length === 0) {
+    div.innerHTML = `<div class="empty" style="padding:15px; font-size:13px;">No products matching infrastructure configuration</div>`;
+    return;
+  }
+  
+  let html = `<div class="dropdown-search-wrap"><input type="text" placeholder="Search product name/barcode..." oninput="filterDropdown('${divId}', this.value)" style="padding:6px 10px; font-size:13px;"></div><div class="dd-rows-container">`;
+  
+  state.products.forEach(p => {
+    const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+    html += `
+      <div class="dropdown-item" onclick="window.${callbackName.name}('${p.id}')" data-search="${name.toLowerCase()}">
+        <div>
+          <div class="dd-item-title">${name}</div>
+          <div class="dd-item-sub">৳${p.sellingPrice} / ${p.unit}</div>
+        </div>
+        <div class="dd-item-stock">${p.stockQty}</div>
+      </div>
+    `;
+  });
+  html += '</div>';
+  div.innerHTML = html;
+  
+  // Internal search optimization framework
+  const searchInput = div.querySelector('input');
+  setTimeout(() => searchInput.focus(), 50);
+}
+
+function filterDropdown(divId, val) {
+  const items = document.querySelectorAll(`#${divId} .dropdown-item`);
+  const query = val.toLowerCase();
+  items.forEach(item => {
+    const searchStr = item.getAttribute('data-search');
+    item.style.display = searchStr.includes(query) ? 'flex' : 'none';
+  });
+}
+
+function selectSaleProduct(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('s-product-id').value = p.id;
+  document.getElementById('sel-name-en').innerText = p.nameEn;
+  if (p.nameBn) {
+    document.getElementById('sel-name-bn').style.display = 'block';
+    document.getElementById('sel-name-bn').innerText = p.nameBn;
+  } else {
+    document.getElementById('sel-name-bn').style.display = 'none';
+  }
+  document.getElementById('s-price').value = p.sellingPrice;
+  document.getElementById('prod-dropdown').style.display = 'none';
+  updateSellPreview();
+}
+
+function selectRestockProduct(id) {
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('r-product-id').value = p.id;
+  document.getElementById('rsel-name-en').innerText = p.nameEn;
+  if (p.nameBn) {
+    document.getElementById('rsel-name-bn').style.display = 'block';
+    document.getElementById('rsel-name-bn').innerText = p.nameBn;
+  } else {
+    document.getElementById('rsel-name-bn').style.display = 'none';
+  }
+  document.getElementById('rest-dropdown').style.display = 'none';
+  updateRestockPreview();
+}
+
+window.selectSaleProduct = selectSaleProduct;
+window.selectRestockProduct = selectRestockProduct;
+document.addEventListener('click', closeAllDropdowns);
+
+// --- CATEGORY POOL LOADING MECHANISMS ---
+function populateAllSelectElements() {
+  populateCatSelector('op-cat');
+  populateCatSelector('p-cat');
+  populateCatSelector('ap-cat', true);
+  populateCatSelector('em-cat');
+  
+  populateSubCat('op-cat', 'op-sub');
+  populateSubCat('p-cat', 'p-sub');
+  updateSubCatFilter();
+}
+
+function populateCatSelector(id, addAllOption = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let html = addAllOption ? `<option value="">${state.lang === 'en' ? 'All categories' : 'সব ক্যাটাগরি'}</option>` : '';
+  state.categories.forEach(c => {
+    html += `<option value="${c.name}">${c.name}</option>`;
+  });
+  el.innerHTML = html;
+}
+
+function populateSubCat(catSelectId, subSelectId) {
+  const catVal = document.getElementById(catSelectId).value;
+  const subEl = document.getElementById(subSelectId);
+  if (!subEl) return;
+  
+  const match = state.categories.find(c => c.name === catVal);
+  let html = '';
+  if (match && match.subcategories) {
+    match.subcategories.forEach(s => {
+      html += `<option value="${s}">${s}</option>`;
+    });
+  } else {
+    html += `<option value="Generic">Generic</option>`;
+  }
+  subEl.innerHTML = html;
+}
+
+function updateSubCatFilter() {
+  const catVal = document.getElementById('ap-cat').value;
+  const subEl = document.getElementById('ap-sub');
+  let html = `<option value="">${state.lang === 'en' ? 'All sub-categories' : 'সব সাব-ক্যাটাগরি'}</option>`;
+  
+  if (catVal) {
+    const match = state.categories.find(c => c.name === catVal);
+    if (match && match.subcategories) {
+      match.subcategories.forEach(s => {
+        html += `<option value="${s}">${s}</option>`;
+      });
+    }
+  }
+  subEl.innerHTML = html;
+}
+
+// --- IMAGE FILE INPUT PROCESSING ENGINE ---
+let tempImgStore = {};
+
+function handleImgUpload(prefix) {
+  const input = document.getElementById(`${prefix}-img-input`);
+  const preview = document.getElementById(`${prefix}-img-preview`);
+  const ph = document.getElementById(`${prefix}-img-ph`);
+  const rm = document.getElementById(`${prefix}-img-remove`);
+  
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+      ph.style.display = 'none';
+      rm.style.display = 'flex';
+      tempImgStore[prefix] = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function removeImg(prefix, e) {
+  if (e) e.stopPropagation();
+  document.getElementById(`${prefix}-img-input`).value = '';
+  document.getElementById(`${prefix}-img-preview`).style.display = 'none';
+  document.getElementById(`${prefix}-img-ph`).style.display = 'block';
+  document.getElementById(`${prefix}-img-remove`).style.display = 'none';
+  delete tempImgStore[prefix];
+}
+
+// --- LIVE VALIDATION PREVIEW BLOCKS ---
+function updatePPreview() {
+  const cost = parseFloat(document.getElementById('p-cost').value) || 0;
+  const qty = parseFloat(document.getElementById('p-qty').value) || 0;
+  const box = document.getElementById('p-preview');
+  
+  if (cost > 0 && qty > 0) {
+    const unitP = (cost / qty).toFixed(2);
+    box.innerHTML = state.lang === 'en' ? `Calculated Buy Price: <strong>৳${unitP} / unit</strong>` : `হিসাবকৃত ক্রয়মূল্য: <strong>৳${unitP} / পিস</strong>`;
+  } else {
+    box.innerHTML = state.lang === 'en' ? 'Enter cost and quantity to see per unit price' : 'মোট খরচ এবং পরিমাণ ইনপুট দিন';
+  }
+}
+
+function updateSellPreview() {
+  const id = document.getElementById('s-product-id').value;
+  const qty = parseFloat(document.getElementById('s-qty').value) || 0;
+  const price = parseFloat(document.getElementById('s-price').value) || 0;
+  const box = document.getElementById('sell-preview');
+  
+  const p = state.products.find(x => x.id === id);
+  if (!p || qty <= 0 || price <= 0) {
+    box.innerHTML = state.lang === 'en' ? 'Select product and enter price to see profit estimate' : 'লাভের হিসাব দেখতে পণ্য সিলেক্ট ও মূল্য লিখুন';
+    return;
+  }
+  
+  const revenue = qty * price;
+  const cost = qty * p.purchasePrice;
+  const profit = revenue - cost;
+  
+  box.innerHTML = state.lang === 'en' ? 
+    `Total: <strong>৳${revenue}</strong> | Estimated Net Profit: <strong style="color:#10b981">৳${profit.toFixed(2)}</strong>` :
+    `মোট বিক্রয়: <strong>৳${revenue}</strong> | আনুমানিক নিট লাভ: <strong style="color:#10b981">৳${profit.toFixed(2)}</strong>`;
+}
+
+function updateRestockPreview() {
+  const id = document.getElementById('r-product-id').value;
+  const qty = parseFloat(document.getElementById('r-qty').value) || 0;
+  const cost = parseFloat(document.getElementById('r-cost').value) || 0;
+  const box = document.getElementById('r-preview');
+  
+  const p = state.products.find(x => x.id === id);
+  if (!p || qty <= 0 || cost <= 0) {
+    box.innerHTML = state.lang === 'en' ? 'Select product, enter cost and quantity details' : 'চালানের বিবরণী হিসাব দেখতে ইনপুট দিন';
+    return;
+  }
+  
+  const newBuyPrice = (cost / qty).toFixed(2);
+  box.innerHTML = state.lang === 'en' ?
+    `Previous Buy Price: ৳${p.purchasePrice} | New Batch Price: <strong>৳${newBuyPrice} / unit</strong>` :
+    `পূর্বের ক্রয়মূল্য: ৳${p.purchasePrice} | এই চালানের ক্রয়মূল্য: <strong>৳${newBuyPrice} / পিস</strong>`;
+}
+
+// --- CORE TRANSACTIONS & MUTATION WRAPPERS ---
+function addOpeningStock() {
+  const nameEn = document.getElementById('op-name-en').value.trim();
+  const nameBn = document.getElementById('op-name-bn').value.trim();
+  const cat = document.getElementById('op-cat').value;
+  const sub = document.getElementById('op-sub').value;
+  const unit = document.getElementById('op-unit').value;
+  const buy = parseFloat(document.getElementById('op-buy').value) || 0;
+  const stock = parseFloat(document.getElementById('op-stock').value) || 0;
+  const alertAt = parseFloat(document.getElementById('op-alert').value) || 5;
+  
+  if (!nameEn) { showToast(state.lang === 'en' ? 'Product name (EN) is mandatory' : 'ইংরেজি নাম অবশ্যই লিখতে হবে', true); return; }
+  
+  const p = {
+    id: 'prod-' + Date.now(),
+    nameEn, nameBn, category: cat, subcategory: sub, unit,
+    purchasePrice: buy, sellingPrice: buy * 1.15, // dynamic safe default initialization mark
+    stockQty: stock, minStock: alertAt, type: 'opening',
+    image: tempImgStore['op'] || null
+  };
+  
+  state.products.push(p);
+  saveState();
+  showToast(state.lang === 'en' ? 'Opening stock item saved' : 'ওপেনিং পণ্য ইনভেন্টরিতে যুক্ত হয়েছে');
+  
+  // Clear input elements
+  document.getElementById('op-name-en').value = '';
+  document.getElementById('op-name-bn').value = '';
+  document.getElementById('op-buy').value = '';
+  document.getElementById('op-stock').value = '';
+  removeImg('op');
+}
+
+function addPurchasedProduct() {
+  const nameEn = document.getElementById('p-name-en').value.trim();
+  const nameBn = document.getElementById('p-name-bn').value.trim();
+  const cat = document.getElementById('p-cat').value;
+  const sub = document.getElementById('p-sub').value;
+  const unit = document.getElementById('p-unit').value;
+  const cost = parseFloat(document.getElementById('p-cost').value) || 0;
+  const qty = parseFloat(document.getElementById('p-qty').value) || 0;
+  const alertAt = parseFloat(document.getElementById('p-alert').value) || 5;
+  const supplier = document.getElementById('p-supplier').value.trim() || 'Generic';
+  const date = document.getElementById('p-date').value;
+  
+  if (!nameEn || qty <= 0 || cost <= 0) {
+    showToast(state.lang === 'en' ? 'Name, total cost and quantity parameters are required' : 'নাম, খরচ এবং সঠিক পরিমাণ লিখুন', true);
+    return;
+  }
+  
+  const calcBuy = cost / qty;
+  const pId = 'prod-' + Date.now();
+  
+  const p = {
+    id: pId, nameEn, nameBn, category: cat, subcategory: sub, unit,
+    purchasePrice: calcBuy, sellingPrice: calcBuy * 1.15,
+    stockQty: qty, minStock: alertAt, type: 'purchased',
+    image: tempImgStore['p'] || null
+  };
+  
+  const log = { id: 'pur-' + Date.now(), productId: pId, quantity: qty, cost, date, supplier };
+  
+  state.products.push(p);
+  state.purchases.push(log);
+  saveState();
+  showToast(state.lang === 'en' ? 'Purchased inventory block created' : 'নতুন চালান পণ্য সফলভাবে সংরক্ষিত');
+  
+  document.getElementById('p-name-en').value = '';
+  document.getElementById('p-name-bn').value = '';
+  document.getElementById('p-cost').value = '';
+  document.getElementById('p-qty').value = '';
+  document.getElementById('p-supplier').value = '';
+  removeImg('p');
+  updatePPreview();
+}
+
+function recordSale() {
+  const pId = document.getElementById('s-product-id').value;
+  const qty = parseFloat(document.getElementById('s-qty').value) || 0;
+  const price = parseFloat(document.getElementById('s-price').value) || 0;
+  const date = document.getElementById('s-date').value;
+  const cust = document.getElementById('s-customer').value.trim() || 'Cash Customer';
+  
+  if (!pId || qty <= 0 || price <= 0) {
+    showToast(state.lang === 'en' ? 'Select product and verify item transaction details' : 'সঠিক পণ্য ও মূল্য তালিকা নির্বাচন করুন', true);
+    return;
+  }
+  
+  const p = state.products.find(x => x.id === pId);
+  if (!p) return;
+  
+  p.stockQty -= qty; // Deduct current item allocation footprint from memory cache instantly
+  
+  const s = {
+    id: 'sale-' + Date.now(), productId: pId, quantity: qty,
+    price, date, customer: cust, total: qty * price,
+    profit: (qty * price) - (qty * p.purchasePrice)
+  };
+  
+  state.sales.push(s);
+  saveState();
+  showToast(state.lang === 'en' ? 'Sale record logged successfully' : 'বিক্রয় ডাটাবেজে লিপিবদ্ধ করা হয়েছে');
+  
+  // Clear layout input elements
+  document.getElementById('s-product-id').value = '';
+  document.getElementById('sel-name-en').innerText = 'Select a product...';
+  document.getElementById('sel-name-bn').innerText = '';
+  document.getElementById('sel-name-bn').style.display = 'none';
+  document.getElementById('s-qty').value = '1';
+  document.getElementById('s-price').value = '';
+  document.getElementById('s-customer').value = '';
+  updateSellPreview();
+  renderSalesList();
+}
+
+function logRestock() {
+  const pId = document.getElementById('r-product-id').value;
+  const qty = parseFloat(document.getElementById('r-qty').value) || 0;
+  const cost = parseFloat(document.getElementById('r-cost').value) || 0;
+  const date = document.getElementById('r-date').value;
+  const supplier = document.getElementById('r-supplier').value.trim() || 'Generic';
+  
+  if (!pId || qty <= 0 || cost <= 0) {
+    showToast(state.lang === 'en' ? 'Select product and add transactional details' : 'প্রোডাক্ট এবং সঠিক চালানের হিসাব পূরণ করুন', true);
+    return;
+  }
+  
+  const p = state.products.find(x => x.id === pId);
+  if (!p) return;
+  
+  const inputBuyPrice = cost / qty;
+  // Dynamically balance overall item inventory cost valuations internally using moving average calculations
+  p.purchasePrice = ((p.purchasePrice * p.stockQty) + cost) / (p.stockQty + qty);
+  p.stockQty += qty;
+  
+  const log = { id: 'pur-' + Date.now(), productId: pId, quantity: qty, cost, date, supplier };
+  state.purchases.push(log);
+  saveState();
+  showToast(state.lang === 'en' ? 'Inventory unit count re-allocated' : 'পণ্যের স্টক সফলভাবে আপডেট করা হয়েছে');
+  
+  document.getElementById('r-product-id').value = '';
+  document.getElementById('rsel-name-en').innerText = 'Select a product...';
+  document.getElementById('rsel-name-bn').style.display = 'none';
+  document.getElementById('r-qty').value = '';
+  document.getElementById('r-cost').value = '';
+  document.getElementById('r-supplier').value = '';
+  updateRestockPreview();
+  renderRestockList();
+}
+
+// --- DYNAMIC SWITCH TABS AND DESIGN MODAL OVERLAYS ---
+function switchAddTab(type, btn) {
+  document.querySelectorAll('.stab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (type === 'opening') {
+    document.getElementById('add-opening').style.display = 'block';
+    document.getElementById('add-purchased').style.display = 'none';
+  } else {
+    document.getElementById('add-opening').style.display = 'none';
+    document.getElementById('add-purchased').style.display = 'block';
+  }
+}
+
+let activeModalProdId = null;
+
+function openQuickSell(id, e) {
+  if (e) e.stopPropagation();
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  activeModalProdId = id;
+  
+  const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+  document.getElementById('sm-sub').innerText = `${name} (${p.stockQty} ${p.unit} remaining)`;
+  document.getElementById('sm-price').value = p.sellingPrice;
+  document.getElementById('sm-qty').value = 1;
+  
+  const imgEl = document.getElementById('sm-img');
+  if (p.image) { imgEl.src = p.image; imgEl.style.display = 'block'; } else { imgEl.style.display = 'none'; }
+  
+  document.getElementById('sell-modal').classList.add('open');
+  updateSellModal();
+}
+
+function updateSellModal() {
+  const p = state.products.find(x => x.id === activeModalProdId);
+  if (!p) return;
+  const qty = parseFloat(document.getElementById('sm-qty').value) || 0;
+  const price = parseFloat(document.getElementById('sm-price').value) || 0;
+  
+  const rev = qty * price;
+  const profit = rev - (qty * p.purchasePrice);
+  
+  document.getElementById('sm-preview').innerHTML = state.lang === 'en' ?
+    `Total: <strong>৳${rev}</strong> | Net Profit: <strong style="color:#10b981">৳${profit.toFixed(2)}</strong>` :
+    `মোট বিক্রয়: <strong>৳${rev}</strong> | নিট লাভ: <strong style="color:#10b981">৳${profit.toFixed(2)}</strong>`;
+}
+
+function confirmSellModal() {
+  const qty = parseFloat(document.getElementById('sm-qty').value) || 0;
+  const price = parseFloat(document.getElementById('sm-price').value) || 0;
+  const date = document.getElementById('sm-date').value;
+  
+  if (qty <= 0 || price <= 0) return;
+  const p = state.products.find(x => x.id === activeModalProdId);
+  if (!p) return;
+  
+  p.stockQty -= qty;
+  state.sales.push({
+    id: 'sale-' + Date.now(), productId: activeModalProdId, quantity: qty,
+    price, date, customer: 'Quick POS Desk', total: qty * price,
+    profit: (qty * price) - (qty * p.purchasePrice)
+  });
+  
+  saveState();
+  closeSellModal();
+  showToast(state.lang === 'en' ? 'Quick Sale completed' : 'বিক্রয় সম্পন্ন হয়েছে');
+  if (state.activePage === 'allproducts') renderAllProducts();
+}
+
+function closeSellModal() { document.getElementById('sell-modal').classList.remove('open'); }
+
+function openEditModal(id, e) {
+  if (e) e.stopPropagation();
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  
+  document.getElementById('em-id').value = p.id;
+  document.getElementById('em-name-en').value = p.nameEn;
+  document.getElementById('em-name-bn').value = p.nameBn || '';
+  document.getElementById('em-cat').value = p.category;
+  populateSubCat('em-cat', 'em-sub2');
+  document.getElementById('em-sub2').value = p.subcategory;
+  document.getElementById('em-buy').value = p.purchasePrice;
+  document.getElementById('em-stock').value = p.stockQty;
+  document.getElementById('em-alert').value = p.minStock;
+  document.getElementById('em-unit').value = p.unit;
+  
+  const preview = document.getElementById('em-img-preview');
+  const ph = document.getElementById('em-img-ph');
+  const rm = document.getElementById('em-img-remove');
+  
+  if (p.image) {
+    preview.src = p.image; preview.style.display = 'block'; ph.style.display = 'none'; rm.style.display = 'flex';
+    tempImgStore['em'] = p.image;
+  } else {
+    preview.style.display = 'none'; ph.style.display = 'block'; rm.style.display = 'none';
+    delete tempImgStore['em'];
+  }
+  
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function saveEdit() {
+  const id = document.getElementById('em-id').value;
+  const p = state.products.find(x => x.id === id);
+  if (!p) return;
+  
+  p.nameEn = document.getElementById('em-name-en').value.trim();
+  p.nameBn = document.getElementById('em-name-bn').value.trim();
+  p.category = document.getElementById('em-cat').value;
+  p.subcategory = document.getElementById('em-sub2').value;
+  p.purchasePrice = parseFloat(document.getElementById('em-buy').value) || 0;
+  p.stockQty = parseFloat(document.getElementById('em-stock').value) || 0;
+  p.minStock = parseFloat(document.getElementById('em-alert').value) || 0;
+  p.unit = document.getElementById('em-unit').value;
+  p.image = tempImgStore['em'] || null;
+  
+  saveState();
+  closeEditModal();
+  showToast(state.lang === 'en' ? 'Product settings modified' : 'পণ্যের বিবরণী সফলভাবে পরিবর্তিত হয়েছে');
+  renderAllProducts();
+}
+
+function closeEditModal() { document.getElementById('edit-modal').classList.remove('open'); }
+
+function deleteProduct(id, e) {
+  if (e) e.stopPropagation();
+  if (confirm(state.lang === 'en' ? 'Remove product definition from active list?' : 'পণ্যটি কি তালিকা থেকে মুছে ফেলবেন?')) {
+    state.products = state.products.filter(x => x.id !== id);
+    saveState();
+    renderAllProducts();
+    showToast(state.lang === 'en' ? 'Product entry removed' : 'পণ্য তালিকা থেকে বাদ দেওয়া হয়েছে');
+  }
+}
+
+// --- DYNAMIC RENDERING: MANAGE ALL PRODUCTS VIEW ---
+function setViewMode(mode, btn) {
+  state.viewMode = mode;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAllProducts();
+}
+
+function renderAllProducts() {
+  const wrap = document.getElementById('ap-results');
+  const query = document.getElementById('ap-search').value.toLowerCase();
+  const catFilter = document.getElementById('ap-cat').value;
+  const subFilter = document.getElementById('ap-sub').value;
+  const typeFilter = document.getElementById('ap-type').value;
+  
+  const filtered = state.products.filter(p => {
+    const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+    const matchQ = name.toLowerCase().includes(query);
+    const matchCat = !catFilter || p.category === catFilter;
+    const matchSub = !subFilter || p.subcategory === subFilter;
+    const matchType = !typeFilter || p.type === typeFilter;
+    return matchQ && matchCat && matchSub && matchType;
+  });
+  
+  if (filtered.length === 0) {
+    wrap.innerHTML = `<div class="empty"><div class="empty-icon">🗃️</div><div class="empty-text">${state.lang === 'en' ? 'No items found matching the filter criteria' : 'ফিল্টার কন্ডিশন অনুযায়ী কোন পণ্য পাওয়া যায়নি'}</div></div>`;
+    return;
+  }
+  
+  if (state.viewMode === 'grid') {
+    let html = `<div class="products-grid">`;
+    filtered.forEach(p => {
+      const isLow = p.stockQty <= p.minStock;
+      const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+      html += `
+        <div class="prod-card" onclick="openQuickSell('${p.id}', event)">
+          ${isLow ? `<span class="badge-low-stock">${state.lang==='en'?'LOW':'কম স্টক'}</span>` : ''}
+          <div class="prod-card-title">${name}</div>
+          <div class="prod-card-meta">
+            <span>${p.category} › ${p.subcategory}</span>
+            <span>${p.stockQty} ${p.unit}</span>
+          </div>
+          <div class="prod-card-price">৳${p.sellingPrice.toFixed(2)}</div>
+          <div class="prod-card-actions">
+            <button class="btn btn-outline" style="padding:6px" onclick="openEditModal('${p.id}', event)">✏️</button>
+            <button class="btn btn-outline" style="padding:6px; color:var(--danger)" onclick="deleteProduct('${p.id}', event)">🗑️</button>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    wrap.innerHTML = html;
+  } else {
+    let html = `<div class="products-list-view">`;
+    filtered.forEach(p => {
+      const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+      html += `
+        <div class="list-item-row" onclick="openQuickSell('${p.id}', event)">
+          <div class="list-col-name">${name}</div>
+          <div class="list-col-meta">${p.category}</div>
+          <div class="list-col-meta" style="font-family:'JetBrains Mono',monospace; color:${p.stockQty <= p.minStock ? 'var(--danger)':'inherit'}">${p.stockQty} ${p.unit}</div>
+          <div class="list-col-price">৳${p.sellingPrice.toFixed(2)}</div>
+          <div class="list-col-actions">
+            <button class="btn btn-outline" style="padding:4px 8px; width:auto;" onclick="openEditModal('${p.id}', event)">✏️</button>
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    wrap.innerHTML = html;
+  }
+}
+
+// --- DYNAMIC RENDERING: CATEGORIES CONFIG MANAGER ---
+function renderCategoriesPage() {
+  const container = document.getElementById('cat-list');
+  if (state.categories.length === 0) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🗂️</div><div class="empty-text">No structural metrics built yet</div></div>`;
+    return;
+  }
+  
+  let html = '';
+  state.categories.forEach((c, idx) => {
+    let pills = '';
+    c.subcategories.forEach(sub => {
+      pills += `<span class="subcat-pill">${sub} <span class="subcat-pill-del" onclick="deleteSubCat('${c.id}','${sub}')">×</span></span>`;
+    });
+    
+    html += `
+      <div class="cat-item" id="cat-card-${c.id}">
+        <div class="cat-hdr" onclick="document.getElementById('cat-card-${c.id}').classList.toggle('open')">
+          <span>📁 ${c.name}</span>
+          <span class="cat-hdr-arrow">▶</span>
+        </div>
+        <div class="subcat-box">
+          <div class="subcat-list">${pills || (state.lang==='en'?'No sub-categories':'কোন সাব-ক্যাটাগরি নেই')}</div>
+          <div class="subcat-add-row">
+            <input type="text" id="input-add-sub-${c.id}" placeholder="${state.lang==='en'?'Add sub...':'নতুন সাব-ক্যাটাগরি...'}" style="padding:6px 10px; font-size:13px;">
+            <button class="btn btn-primary" style="width:auto; padding:6px 12px; font-size:13px;" onclick="addSubCat('${c.id}')">+</button>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function addCategory() {
+  const name = document.getElementById('new-cat-name').value.trim();
+  if (!name) return;
+  state.categories.push({ id: 'cat-' + Date.now(), name, subcategories: [] });
+  saveState();
+  document.getElementById('new-cat-name').value = '';
+  renderCategoriesPage();
+  populateAllSelectElements();
+  showToast(state.lang === 'en' ? 'Category rule structured' : 'ক্যাটাগরি যুক্ত করা হয়েছে');
+}
+
+function addSubCat(catId) {
+  const input = document.getElementById(`input-add-sub-${catId}`);
+  const val = input.value.trim();
+  if (!val) return;
+  const c = state.categories.find(x => x.id === catId);
+  if (c) {
+    c.subcategories.push(val);
+    saveState();
+    renderCategoriesPage();
+    populateAllSelectElements();
+  }
+}
+
+function deleteSubCat(catId, subName) {
+  const c = state.categories.find(x => x.id === catId);
+  if (c) {
+    c.subcategories = c.subcategories.filter(s => s !== subName);
+    saveState();
+    renderCategoriesPage();
+    populateAllSelectElements();
+  }
+}
+
+// --- DYNAMIC RENDERING: RISK CONTROL / LOW STOCK ALERTS ---
+function updateAlertBadge() {
+  const count = state.products.filter(p => p.stockQty <= p.minStock).length;
+  const badge = document.getElementById('alert-count');
+  if (count > 0) {
+    badge.innerText = count;
+    badge.style.display = 'block';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function renderAlertsPage() {
+  const list = document.getElementById('alerts-list');
+  const lowItems = state.products.filter(p => p.stockQty <= p.minStock);
+  
+  if (lowItems.length === 0) {
+    list.innerHTML = `<div class="empty" style="background:var(--bg-card); border-radius:var(--rl); border:1px solid var(--border)">
+      <div class="empty-icon" style="color:#10b981">✨</div>
+      <div class="empty-text" style="color:var(--text-primary)">${state.lang==='en'?'All item volumes inside secure limits':'সব পণ্যের পর্যাপ্ত স্টক রয়েছে!'}</div>
+    </div>`;
+    return;
+  }
+  
+  let html = '';
+  lowItems.forEach(p => {
+    const name = state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn);
+    html += `
+      <div class="card" style="border-left: 4px solid var(--danger); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-weight:600; font-size:1.1rem; margin-bottom:4px">${name}</div>
+          <div style="font-size:0.85rem; color:var(--text-secondary)">${p.category} › ${p.subcategory}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="color:var(--danger); font-weight:700; font-family:'JetBrains Mono'; font-size:1.2rem">${p.stockQty} ${p.unit}</div>
+          <div style="font-size:0.75rem; color:var(--text-secondary)">${state.lang==='en'?'Alert threshold':'সতর্কবার্তা সীমা'}: ${p.minStock}</div>
+        </div>
+      </div>
+    `;
+  });
+  list.innerHTML = html;
+}
+
+// --- DYNAMIC RENDERING: DASHBOARD METRICS SUMMARY VIEWS ---
+function renderDashboard() {
+  const activeMonth = document.getElementById('dash-month').value; // format "YYYY-MM"
+  
+  // Calculate analytics targets filtered by context month
+  const monthSales = state.sales.filter(s => s.date.substring(0,7) === activeMonth);
+  const totalSalesVal = monthSales.reduce((acc, curr) => acc + curr.total, 0);
+  const totalProfitVal = monthSales.reduce((acc, curr) => acc + curr.profit, 0);
+  const lowStockCount = state.products.filter(p => p.stockQty <= p.minStock).length;
+  
+  const mGrid = document.getElementById('metrics');
+  mGrid.innerHTML = `
+    <div class="card m-card">
+      <div class="m-lbl">${state.lang==='en'?'Monthly Sales Revenue':'মাসিক মোট বিক্রি'} (${activeMonth})</div>
+      <div class="m-val" style="color:var(--primary)">৳${totalSalesVal.toFixed(2)}</div>
+    </div>
+    <div class="card m-card">
+      <div class="m-lbl">${state.lang==='en'?'Estimated Profits Net':'মাসিক আনুমানিক নিট লাভ'}</div>
+      <div class="m-val" style="color:#38bdf8">৳${totalProfitVal.toFixed(2)}</div>
+    </div>
+    <div class="card m-card" onclick="goTo('alerts')" style="cursor:pointer">
+      <div class="m-lbl">${state.lang==='en'?'Low Stock Alerts':'ঝুঁকিপূর্ণ কম স্টক আইটেম'}</div>
+      <div class="m-val" style="color:${lowStockCount > 0 ? 'var(--danger)':'inherit'}">${lowStockCount}</div>
+    </div>
+  `;
+  mGrid.querySelectorAll('.card').forEach((c, i) => {
+    c.style.animation = 'none'; void c.offsetWidth;
+    c.style.animation = `fadeIn 0.35s ease-out ${i * 0.06}s both`;
+  });
+  
+  // Dynamic parsing arrays for transaction listings
+  const recentWrap = document.getElementById('recent-wrap');
+  const sortedSales = [...state.sales].sort((a,b) => b.id.localeCompare(a.id)).slice(0, 5);
+  
+  if (sortedSales.length === 0) {
+    recentWrap.innerHTML = `<div class="empty" style="padding:1rem">${state.lang==='en'?'No sales recorded yet':'কোন বিক্রয়ের রেকর্ড পাওয়া যায়নি'}</div>`;
+  } else {
+    let html = `<table><thead><tr><th>${state.lang==='en'?'Item':'পণ্য'}</th><th>${state.lang==='en'?'Qty':'পরিমাণ'}</th><th>${state.lang==='en'?'Total':'মোট মূল্য'}</th></tr></thead><tbody>`;
+    sortedSales.forEach(s => {
+      const p = state.products.find(x => x.id === s.productId);
+      const name = p ? (state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn)) : 'Deleted Item';
+      html += `<tr><td>${name}</td><td>${s.quantity}</td><td style="font-family:'JetBrains Mono'; font-weight:600">৳${s.total}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+    recentWrap.innerHTML = html;
+  }
+  
+  // Trigger internal dynamic inline graphics rendering engines
+  renderDailyChart(activeMonth);
+}
+
+// --- HISTORICAL TRANSACTIONS LIST GENERATORS ---
+function renderSalesList() {
+  const m = document.getElementById('sales-month').value;
+  const filtered = state.sales.filter(s => s.date.substring(0,7) === m);
+  const container = document.getElementById('sales-list');
+  
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty" style="padding:1.5rem">${state.lang==='en'?'No data loaded':'কোন বিবরণী পাওয়া যায়নি'}</div>`;
+    return;
+  }
+  
+  let html = `<table><thead><tr><th>${state.lang==='en'?'Date':'তারিখ'}</th><th>${state.lang==='en'?'Product':'পণ্য'}</th><th>${state.lang==='en'?'Qty':'পরিমাণ'}</th><th>${state.lang==='en'?'Total':'মোট'}</th><th>${state.lang==='en'?'Action':'অ্যাকশন'}</th></tr></thead><tbody>`;
+  filtered.forEach(s => {
+    const p = state.products.find(x => x.id === s.productId);
+    const name = p ? (state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn)) : 'Deleted Item';
+    html += `<tr>
+      <td>${s.date}</td>
+      <td>${name}</td>
+      <td>${s.quantity}</td>
+      <td style="font-family:'JetBrains Mono'">৳${s.total}</td>
+      <td><button class="btn btn-outline" style="padding:2px 6px; font-size:11px; width:auto; color:var(--danger);" onclick="deleteSaleRecord('${s.id}')">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+function deleteSaleRecord(id) {
+  if (confirm(state.lang === 'en' ? 'Delete sale log record entry?' : 'বিক্রয় রিসিটটি কি মুছে ফেলবেন?')) {
+    const s = state.sales.find(x => x.id === id);
+    if (s) {
+      const p = state.products.find(x => x.id === s.productId);
+      if (p) p.stockQty += s.quantity; // Restore deleted volume profiles immediately to prevent logical fragmentation
+    }
+    state.sales = state.sales.filter(x => x.id !== id);
+    saveState();
+    renderSalesList();
+    renderDashboard();
+  }
+}
+
+function renderRestockList() {
+  const m = document.getElementById('restock-month').value;
+  const filtered = state.purchases.filter(p => p.date.substring(0,7) === m);
+  const container = document.getElementById('restock-list');
+  
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty" style="padding:1.5rem">${state.lang==='en'?'No data loaded':'কোন চালানের রেকর্ড পাওয়া যায়নি'}</div>`;
+    return;
+  }
+  
+  let html = `<table><thead><tr><th>${state.lang==='en'?'Date':'তারিখ'}</th><th>${state.lang==='en'?'Product':'পণ্য'}</th><th>${state.lang==='en'?'Qty':'পরিমাণ'}</th><th>${state.lang==='en'?'Cost':'মোট খরচ'}</th></tr></thead><tbody>`;
+  filtered.forEach(pur => {
+    const p = state.products.find(x => x.id === pur.productId);
+    const name = p ? (state.lang === 'en' ? p.nameEn : (p.nameBn || p.nameEn)) : 'Deleted Item';
+    html += `<tr>
+      <td>${pur.date}</td>
+      <td>${name}</td>
+      <td>${pur.quantity}</td>
+      <td style="font-family:'JetBrains Mono'">৳${pur.cost}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  container.innerHTML = html;
+}
+
+// --- DYNAMIC GRAPHICS RENDER ENGINE VIA NATIVE CANVAS API ---
+function renderDailyChart(monthStr) {
+  const canvas = document.getElementById('chart-daily');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  // Scale validation logic matching mobile DPI bounds
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.scale(dpr, dpr);
+  
+  const w = rect.width;
+  const h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  // Accumulate aggregate points localized across day values
+  let dailyData = {};
+  for(let i=1; i<=31; i++) {
+    const dayStr = monthStr + '-' + String(i).padStart(2, '0');
+    dailyData[dayStr] = { rev: 0, prof: 0 };
+  }
+  
+  state.sales.forEach(s => {
+    if (dailyData[s.date]) {
+      dailyData[s.date].rev += s.total;
+      dailyData[s.date].prof += s.profit;
+    }
+  });
+  
+  const keys = Object.keys(dailyData).sort();
+  const values = Object.values(dailyData);
+  const maxVal = Math.max(...values.map(v => v.rev), 1000);
+  
+  // Render grid mapping frameworks
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(40, 20); ctx.lineTo(40, h - 30); ctx.lineTo(w - 20, h - 30);
+  ctx.stroke();
+  
+  // Draw basic structural lines representing cash trajectory patterns
+  const paddingX = 40;
+  const paddingY = 30;
+  const chartW = w - paddingX - 20;
+  const chartH = h - paddingY - 20;
+  const stepX = chartW / (keys.length - 1);
+  
+  // Generate bounding curve geometries dynamically
+  ['rev', 'prof'].forEach(type => {
+    ctx.strokeStyle = type === 'rev' ? '#10b981' : '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    
+    values.forEach((v, idx) => {
+      const val = type === 'rev' ? v.rev : v.prof;
+      const x = paddingX + (idx * stepX);
+      const y = (h - paddingY) - (val / maxVal * chartH);
+      if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+  
+  // Add micro metrics mapping key values
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = '10px sans-serif';
+  ctx.fillText('৳' + Math.round(maxVal), 6, 25);
+  ctx.fillText('0', 25, h - 25);
+  ctx.fillText(state.lang==='en'?'Timeline days':'দিনপঞ্জী খতিয়ান', w/2 - 30, h - 6);
+}
+
+function switchChart(type, btn) {
+  state.currentChart = type;
+  document.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAnalytics();
+}
+
+function renderAnalytics() {
+  const canvas = document.getElementById('chart-analytics');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.scale(dpr, dpr);
+  
+  const w = rect.width;
+  const h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const activeMonth = document.getElementById('an-month').value;
+  const monthSales = state.sales.filter(s => s.date.substring(0,7) === activeMonth);
+  
+  // Dynamic business analytical calculation blocks
+  let metrics = {};
+  
+  if (['selling', 'revenue', 'profit'].includes(state.currentChart)) {
+    monthSales.forEach(s => {
+      if (!metrics[s.productId]) metrics[s.productId] = { qty: 0, rev: 0, prof: 0 };
+      metrics[s.productId].qty += s.quantity;
+      metrics[s.productId].rev += s.total;
+      metrics[s.productId].prof += s.profit;
+    });
+    
+    let arr = Object.keys(metrics).map(id => {
+      const p = state.products.find(x => x.id === id);
+      return {
+        name: p ? p.nameEn : 'Deleted',
+        val: state.currentChart === 'selling' ? metrics[id].qty : (state.currentChart === 'revenue' ? metrics[id].rev : metrics[id].prof)
+      };
+    });
+    
+    arr.sort((a,b) => b.val - a.val);
+    renderBarChart(ctx, arr.slice(0, 5), w, h);
+    
+  } else if (state.currentChart === 'category') {
+    monthSales.forEach(s => {
+      const p = state.products.find(x => x.id === s.productId);
+      const cat = p ? p.category : 'Uncategorized';
+      if (!metrics[cat]) metrics[cat] = 0;
+      metrics[cat] += s.total;
+    });
+    let arr = Object.keys(metrics).map(cat => ({ name: cat, val: metrics[cat] }));
+    renderBarChart(ctx, arr, w, h);
+    
+  } else if (state.currentChart === 'stockval') {
+    state.categories.forEach(c => { metrics[c.name] = 0; });
+    state.products.forEach(p => {
+      const cat = p.category || 'Uncategorized';
+      if (metrics[cat] !== undefined) metrics[cat] += (p.stockQty * p.purchasePrice);
+    });
+    let arr = Object.keys(metrics).map(cat => ({ name: cat, val: metrics[cat] }));
+    renderBarChart(ctx, arr, w, h);
+    
+  } else if (state.currentChart === 'trend') {
+    // Generate multi-month trend visualization fields directly
+    let monthlyTrends = {};
+    state.sales.forEach(s => {
+      const m = s.date.substring(0, 7);
+      if (!monthlyTrends[m]) monthlyTrends[m] = 0;
+      monthlyTrends[m] += s.total;
+    });
+    let arr = Object.keys(monthlyTrends).sort().map(m => ({ name: m, val: monthlyTrends[m] }));
+    renderBarChart(ctx, arr, w, h);
+  }
+}
+
+function renderBarChart(ctx, data, w, h) {
+  if (data.length === 0) {
+    ctx.fillStyle = 'var(--text-secondary)';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(state.lang==='en'?'No data matching transaction context':'এই ফিল্টারে পর্যাপ্ত তথ্য নেই', w/2 - 60, h/2);
+    return;
+  }
+  
+  const paddingLeft = 100;
+  const paddingBottom = 40;
+  const chartW = w - paddingLeft - 30;
+  const chartH = h - paddingBottom - 20;
+  
+  const maxVal = Math.max(...data.map(d => d.val), 1);
+  const barHeight = Math.min(30, chartH / data.length - 10);
+  
+  data.forEach((item, idx) => {
+    const y = 20 + (idx * (chartH / data.length));
+    const barW = (item.val / maxVal) * chartW;
+    
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '11px sans-serif';
+    ctx.fillText(item.name.substring(0, 12), 10, y + (barHeight/2) + 4);
+    
+    // Smooth rendering for bars using emerald accents
+    ctx.fillStyle = 'var(--primary)';
+    ctx.beginPath();
+    ctx.roundRect(paddingLeft, y, barW, barHeight, 4);
+    ctx.fill();
+    
+    ctx.fillStyle = 'var(--text-primary)';
+    ctx.font = '10px monospace';
+    ctx.fillText(item.val.toFixed(0), paddingLeft + barW + 6, y + (barHeight/2) + 4);
+  });
+}
+
+// --- SYSTEM FILE DATA EXPORT CONFIGURE ENGINE ---
+function exportCSV() {
+  if (state.products.length === 0) { showToast('No product profile vectors found inside state cache', true); return; }
+  let csv = 'ID,Name(EN),Category,Subcategory,Stock,PurchasePrice,SellingPrice\n';
+  state.products.forEach(p => {
+    csv += `"${p.id}","${p.nameEn}","${p.category}","${p.subcategory}",${p.stockQty},${p.purchasePrice},${p.sellingPrice}\n`;
+  });
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.setAttribute("href", url);
+  link.setAttribute("download", `myshop_inventory_export_2026.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  showToast('CSV generated and parsed');
+}
+
+// --- HARD COMPLIANCE SECURITY SYSTEM EMERGENCY WIPEOUT CONTEXTS ---
+function confirmReset() {
+  document.getElementById('reset-confirm-input').value = '';
+  document.getElementById('reset-modal').classList.add('open');
+}
+function closeResetModal() { document.getElementById('reset-modal').classList.remove('remove'); document.getElementById('reset-modal').classList.remove('open'); }
+function executeReset() {
+  const code = document.getElementById('reset-confirm-input').value;
+  if (code === 'RESET') {
+    localStorage.clear();
+    state.products = []; state.sales = []; state.purchases = [];
+    saveState();
+    closeResetModal();
+    showToast('All local storage vectors cleared', true);
+    setTimeout(() => window.location.reload(), 1000);
+  } else {
+    showToast('Invalid verification sequence matching validation rules', true);
+  }
+}
+
+// --- SYSTEM INITIALIZATION HOOK POINT ---
+window.addEventListener('DOMContentLoaded', () => {
+  initDatePickers();
+  populateAllSelectElements();
+  setLang('en');
+  updateAlertBadge();
+  initCloudSync();
+
+  // Artificially simulate loading sequences to prevent layout flashing
+  setTimeout(() => {
+    const splash = document.getElementById('loading');
+    splash.style.opacity = '0';
+    setTimeout(() => splash.style.display = 'none', 400);
+  }, 600);
+});
+
+// --- PWA: register service worker so the app installs like a native app ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
